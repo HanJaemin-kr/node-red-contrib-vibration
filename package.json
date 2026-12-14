@@ -4,7 +4,8 @@
   "description": "Node-RED nodes for machine vibration analysis: time-domain features, FFT spectrum and configurable severity zones (ISO 10816/20816 presets)",
   "main": "index.js",
   "scripts": {
-    "test": "mocha \"test/**/*_spec.js\""
+    "test": "mocha \"test/**/*_spec.js\"",
+    "lint": "eslint ."
   },
   "keywords": [
     "node-red",
@@ -48,6 +49,9 @@
     }
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
     "mocha": "^12.0.3",
     "node-red": "^5.0.10",
     "node-red-node-test-helper": "^0.3.4",
