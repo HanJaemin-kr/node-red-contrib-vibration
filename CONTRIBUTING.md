@@ -6,6 +6,7 @@ Thanks for helping. Bug reports, test signals from real machines and new presets
 
 ```sh
 npm install
+npm run lint
 npm test
 ```
 
