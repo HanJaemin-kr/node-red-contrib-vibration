@@ -86,6 +86,20 @@ describe('diagnosis nodes', function () {
             const { err } = await p;
             String(err).should.match(/lower than/);
         });
+
+        it('limits the input length with the vibrationMaxSamples setting', async function () {
+            helper.settings({ vibrationMaxSamples: 10 });
+            try {
+                await helper.load(envelopeNode, flow({}));
+                const n1 = helper.getNode('n1');
+                const p = nextError(n1);
+                n1.receive({ payload: new Array(20).fill(0.1) });
+                const { err } = await p;
+                String(err).should.match(/limit is 10/);
+            } finally {
+                helper.settings({});
+            }
+        });
     });
 
     describe('vibration-diagnose', function () {

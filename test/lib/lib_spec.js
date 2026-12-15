@@ -4,7 +4,7 @@ const should = require('should');
 const { features } = require('../../lib/stats');
 const fft = require('../../lib/fft');
 const zones = require('../../lib/zones');
-const { toSamples, resolveSampleRate, roundDeep, num, MAX_SAMPLES } = require('../../lib/input');
+const { toSamples, resolveSampleRate, roundDeep, num, MAX_SAMPLES, resolveMaxSamples } = require('../../lib/input');
 
 function sine({ amp = 1, freq, fs, n, offset = 0 }) {
     return Array.from({ length: n }, (_, i) => offset + amp * Math.sin((2 * Math.PI * freq * i) / fs));
@@ -151,6 +151,12 @@ describe('lib/input', function () {
         toSamples([1, 2]).should.eql([1, 2]);
         toSamples(new Float32Array([1, 2])).should.eql([1, 2]);
         toSamples(['1.5', 2]).should.eql([1.5, 2]);
+        toSamples([1, 2], null).should.eql([1, 2]);
+    });
+
+    it('resolves the maximum sample count setting', function () {
+        resolveMaxSamples(1000).should.equal(1000);
+        for (const bad of [NaN, 0, -5, 1.5, '2000', undefined]) { resolveMaxSamples(bad).should.equal(MAX_SAMPLES); }
     });
 
     it('limits the input length before converting', function () {

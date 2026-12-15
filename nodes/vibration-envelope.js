@@ -2,13 +2,13 @@
 
 const { peaks } = require('../lib/fft');
 const { envelopeSpectrum, resolveBand, DEFAULT_BAND } = require('../lib/envelope');
-const { MAX_SAMPLES, toSamples, resolveSampleRate, num, round } = require('../lib/input');
+const { resolveMaxSamples, toSamples, resolveSampleRate, num, round } = require('../lib/input');
 
 module.exports = function (RED) {
     function VibrationEnvelopeNode(config) {
         RED.nodes.createNode(this, config);
         const node = this;
-        const maxLength = RED.settings && typeof RED.settings.vibrationMaxSamples === 'number' ? RED.settings.vibrationMaxSamples : MAX_SAMPLES;
+        const maxLength = resolveMaxSamples(RED.settings && RED.settings.vibrationMaxSamples);
         const property = config.property || 'payload';
         const output = config.output || 'payload';
         const windowName = config.window || 'hann';

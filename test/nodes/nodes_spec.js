@@ -73,6 +73,20 @@ describe('vibration nodes', function () {
             const { err } = await p;
             String(err).should.match(/array of numbers/);
         });
+
+        it('limits the input length with the vibrationMaxSamples setting', async function () {
+            helper.settings({ vibrationMaxSamples: 10 });
+            try {
+                await helper.load(featuresNode, flow({}));
+                const n1 = helper.getNode('n1');
+                const p = nextError(n1);
+                n1.receive({ payload: new Array(20).fill(0.1) });
+                const { err } = await p;
+                String(err).should.match(/limit is 10/);
+            } finally {
+                helper.settings({});
+            }
+        });
     });
 
     describe('vibration-fft', function () {
@@ -110,6 +124,20 @@ describe('vibration nodes', function () {
             n1.receive({ payload: [1, 2, 3, 4] });
             const { err } = await p;
             String(err).should.match(/sample rate/);
+        });
+
+        it('limits the input length with the vibrationMaxSamples setting', async function () {
+            helper.settings({ vibrationMaxSamples: 10 });
+            try {
+                await helper.load(fftNode, flow({}));
+                const n1 = helper.getNode('n1');
+                const p = nextError(n1);
+                n1.receive({ payload: new Array(20).fill(0.1) });
+                const { err } = await p;
+                String(err).should.match(/limit is 10/);
+            } finally {
+                helper.settings({});
+            }
         });
     });
 

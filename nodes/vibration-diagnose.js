@@ -3,7 +3,7 @@
 const { analyze } = require('../lib/diagnose');
 const { faultOrders } = require('../lib/bearing');
 const { DEFAULT_BAND } = require('../lib/envelope');
-const { MAX_SAMPLES, toSamples, resolveSampleRate, num, round, roundDeep } = require('../lib/input');
+const { resolveMaxSamples, toSamples, resolveSampleRate, num, round, roundDeep } = require('../lib/input');
 
 /** Bearing object from node settings, or null when mode is 'none'. */
 function bearingFromConfig(config) {
@@ -38,7 +38,7 @@ module.exports = function (RED) {
     function VibrationDiagnoseNode(config) {
         RED.nodes.createNode(this, config);
         const node = this;
-        const maxLength = RED.settings && typeof RED.settings.vibrationMaxSamples === 'number' ? RED.settings.vibrationMaxSamples : MAX_SAMPLES;
+        const maxLength = resolveMaxSamples(RED.settings && RED.settings.vibrationMaxSamples);
         const property = config.property || 'payload';
         const output = config.output || 'payload';
         const decimals = num(config.decimals, null);

@@ -143,6 +143,17 @@ describe('lib/diagnose analyze', function () {
             run(outer(), { unit: 'in/s' }).warnings.join(' ').should.match(/velocity input/);
         });
 
+        it('gives no unit warning without bearing indicators', function () {
+            for (const unit of ['mm/s', 'um']) {
+                const r = run(vel6(), { unit, bearing: null });
+                (r.warnings || []).join(' ').should.not.match(/velocity input|displacement input/);
+            }
+        });
+
+        it('rejects an unknown unit before analysing', function () {
+            (() => analyze(vel6(), fs, { unit: 'xyz', rpm: 1500 })).should.throw(/unit must be/);
+        });
+
         it('finds unbalance from a 6 mm/s RMS 1X velocity tone', function () {
             const r = run(vel6(), { unit: 'mm/s', bearing: null });
             r.shaft.x1.should.be.approximately(6, 0.2);
