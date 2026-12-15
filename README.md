@@ -5,12 +5,14 @@ English | [한국어](https://github.com/HanJaemin-kr/node-red-contrib-vibration
 
 # node-red-contrib-vibration
 
-Node-RED nodes for machine vibration analysis: time-domain features, FFT spectrum and
-configurable severity zones with ISO 10816 / ISO 20816 presets.
+Node-RED nodes for machine vibration analysis: time-domain features, FFT and envelope spectra,
+bearing and shaft fault indicators, and configurable severity zones with ISO 10816 / ISO 20816 presets.
 
 Built for condition monitoring and predictive maintenance flows: take a waveform from an
-accelerometer, turn it into numbers an operator can act on, and raise an alarm when a machine
-moves into a worse zone.
+accelerometer, turn it into numbers an operator can act on, raise an alarm when a machine
+moves into a worse zone, and point at the likely cause.
+
+![The bearing-diagnosis example in the Node-RED editor: the diagnose node reports an outer-race defect with high confidence](https://raw.githubusercontent.com/HanJaemin-kr/node-red-contrib-vibration/main/docs/images/bearing-diagnosis.png)
 
 ```
 [accelerometer] → [features] → [zone] → alarm / dashboard / database
@@ -137,8 +139,16 @@ npm install
 npm test
 ```
 
-Contributions are welcome, especially new presets with a cited source, and real-world test signals.
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+## Contributing
+
+Contributions are welcome: code, measured signals from real machines, bearing data, presets with a cited
+source, translations and bug reports.
+
+- Start with a [`good first issue`](https://github.com/HanJaemin-kr/node-red-contrib-vibration/labels/good%20first%20issue)
+  or pick a larger [`help wanted`](https://github.com/HanJaemin-kr/node-red-contrib-vibration/labels/help%20wanted) item from the roadmap.
+- Ask questions or share what you built in [Discussions](https://github.com/HanJaemin-kr/node-red-contrib-vibration/discussions).
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup and how to share recordings, and the
+  [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 

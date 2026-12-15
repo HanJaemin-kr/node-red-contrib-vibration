@@ -5,12 +5,14 @@
 
 # node-red-contrib-vibration
 
-설비 진동 분석용 Node-RED 노드입니다. 시간영역 특징값, FFT 스펙트럼, 그리고 ISO 10816 / ISO 20816
-프리셋을 갖춘 심각도 구간(zone) 판정을 제공합니다.
+설비 진동 분석용 Node-RED 노드입니다. 시간영역 특징값, FFT·엔벨로프 스펙트럼, 베어링·축 고장 지표,
+그리고 ISO 10816 / ISO 20816 프리셋을 갖춘 심각도 구간(zone) 판정을 제공합니다.
 
 상태 감시(condition monitoring)와 예지보전(predictive maintenance) 플로우를 위해 만들었습니다.
 가속도계 파형을 받아 운영자가 판단할 수 있는 숫자로 바꾸고, 설비가 더 나쁜 구간으로 넘어가면
-알람을 냅니다.
+알람을 내며, 가능성 높은 원인까지 짚어 줍니다.
+
+![Node-RED 편집기에서 실행한 bearing-diagnosis 예제: diagnose 노드가 외륜 결함을 high 신뢰도로 보고합니다](https://raw.githubusercontent.com/HanJaemin-kr/node-red-contrib-vibration/main/docs/images/bearing-diagnosis.png)
 
 ```
 [가속도계] → [features] → [zone] → 알람 / 대시보드 / 데이터베이스
@@ -136,8 +138,16 @@ npm install
 npm test
 ```
 
-기여를 환영합니다. 특히 출처를 밝힌 새 프리셋과 실제 설비에서 측정한 테스트 신호가 반갑습니다.
-[CONTRIBUTING.md](CONTRIBUTING.md)를 참고하세요. (기여 안내는 영어로 되어 있습니다.)
+## 기여하기
+
+코드, 실제 설비에서 측정한 신호, 베어링 제원, 출처를 밝힌 프리셋, 번역, 버그 제보 모두 환영합니다.
+
+- [`good first issue`](https://github.com/HanJaemin-kr/node-red-contrib-vibration/labels/good%20first%20issue)
+  이슈로 시작하거나, 로드맵의 더 큰 [`help wanted`](https://github.com/HanJaemin-kr/node-red-contrib-vibration/labels/help%20wanted)
+  항목을 골라 주세요.
+- 질문이나 만든 플로우는 [Discussions](https://github.com/HanJaemin-kr/node-red-contrib-vibration/discussions)에 올려 주세요.
+- 개발 환경과 측정 데이터 공유 방법은 [CONTRIBUTING.md](CONTRIBUTING.md)에, 행동 강령은
+  [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)에 있습니다. (두 문서는 영어로 되어 있습니다.)
 
 이 문서는 [README.md](README.md)(영어)의 번역입니다. 두 문서의 내용이 다르면 영어 README가 기준입니다.
 
