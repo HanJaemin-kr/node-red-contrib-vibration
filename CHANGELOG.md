@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-15
+
+### Added
+
+- `vibration-envelope` node: band-pass + Hilbert envelope spectrum with peak detection.
+- `vibration-diagnose` node: shaft speed estimation near a nominal speed (or `msg.rpm`), 1X/2X/3X
+  levels in mm/s, bearing defect indicators (BPFO, BPFI, BSF, FTF) from geometry or orders, and
+  optional findings for bearing defects, unbalance and misalignment.
+- `lib/envelope`, `lib/bearing`, `lib/diagnose` exported for programmatic use.
+- Example flow `bearing-diagnosis`.
+
+### Fixed
+
+- Example flows now include a tab, so they also run when used directly as a flow file.
+```
+
 ## [0.2.0] - 2026-12-14
 
 ### Changed

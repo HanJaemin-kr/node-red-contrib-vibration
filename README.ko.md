@@ -13,8 +13,9 @@
 알람을 냅니다.
 
 ```
-[가속도계] → [features] → [zone] → 알람 / 대시보드 / 데이터베이스
-          ↘ [fft] → 스펙트럼 피크
+[accelerometer] → [features] → [zone] → alarm / dashboard / database
+                ↘ [fft] → spectrum peaks
+                ↘ [diagnose] → bearing / unbalance / misalignment findings
 ```
 
 ## 설치
@@ -66,21 +67,65 @@ Hann, Hamming, Blackman, rectangular 윈도우를 적용한 단측(single-sided)
 > 취급하고, 실제로 쓰기 전에 직접 보유한 표준 문서나 현장의 알람 정책과 대조해 확인하세요.
 > 이 프로젝트는 ISO와 관련이 없으며 ISO의 승인을 받지 않았습니다.
 
+### envelope
+
+엔벨로프 스펙트럼을 계산합니다. 구조 공진 주변 대역(기본 500–2000 Hz)으로 대역통과한 뒤 힐버트
+변환으로 복조하고, 그 진폭 스펙트럼을 구합니다. 베어링 결함 위를 전동체가 지나갈 때처럼 반복되는
+충격은 반복 주기에 해당하는 주파수의 피크로 나타납니다. `msg.band = [low, high]`로 대역을 덮어쓸 수
+있습니다.
+
+### diagnose
+
+가속도 파형에서 고장 원인 지표를 한 번에 계산합니다.
+
+- **회전속도**: `msg.rpm`이 있으면 그 값을, 없으면 정격 속도 ±허용범위에서 찾은 1X 피크를 씁니다.
+  피크가 뚜렷하지 않으면 정격 속도를 쓰고 경고를 남깁니다.
+- **축 성분**: 1X, 2X, 3X 진동 속도(mm/s RMS)와 2X/1X 비율.
+- **베어링 결함**: 베어링 형상값(볼 개수, 볼·피치 지름, 접촉각)이나 카탈로그 결함 차수로 BPFO, BPFI,
+  BSF, FTF를 계산하고, 각각의 엔벨로프 진폭, 주변 배경 대비 비율, 연속 하모닉 개수를 냅니다.
+  `msg.bearing`으로 설정을 덮어쓸 수 있습니다.
+- **판정**(선택): 결함 주파수의 1x와 2x가 함께 두드러지면 `outer-race`, `inner-race`, `ball`, `cage`
+  (하모닉 3개 이상이거나 내륜 결함에 1X 측대역이 보이면 high), 1X가 우세하면 `unbalance`,
+  2X가 크면 `misalignment`.
+
+```js
+{
+  speed:   { hz: 25.0, rpm: 1500, source: 'estimated' },
+  shaft:   { x1: 4.1, x2: 1.6, x3: 0.3, x2_x1: 0.39 },
+  bearing: { BPFO: { order: 3.585, freq: 89.6, amp: 0.05, ratio: 355, harmonics: 4 }, ... },
+  envelope:{ band: [2000, 4000], peaks: [{ frequency: 90, order: 3.6, amplitude: 0.05 }, ...] },
+  findings:[{ fault: 'outer-race', confidence: 'high', evidence: 'BPFO 1x-4x above 3x background (1x ratio 355.3x)' }]
+}
+```
+
+> **한계.** 판정은 선별용 보조 정보이며 진단을 대신하지 않습니다. 센서 축 하나로는 불평형과 다른 1X
+> 원인을 구분할 수 없습니다. 기본 문턱값(배경의 3배, 2.8 mm/s)은 출발점이므로 정상 설비와 결함 설비
+> 데이터로 현장에 맞게 조정하세요. 엔벨로프 대역은 충격이 가진하는 공진을 포함해야 합니다. BSF는 볼
+> 자전 주파수 1배 기준이며, 카탈로그에 따라 2배 값을 싣기도 합니다.
+
 ## 예제
 
-**메뉴 → Import → Examples → node-red-contrib-vibration → vibration-monitoring** 을 가져오세요.
-펌프에 붙은 가속도계를 모사해 세 노드를 모두 거치는 플로우입니다.
+**메뉴 → Import → Examples → node-red-contrib-vibration** 에서 가져오세요.
+
+- **vibration-monitoring**: 펌프 가속도계를 모사해 features, fft, zone을 거치는 플로우입니다.
+- **bearing-diagnosis**: 6205 베어링이 달린 펌프를 모사해 정상과 외륜 결함 메시지를 번갈아 보내고,
+  diagnose와 envelope를 거치는 플로우입니다.
 
 ## 코드에서 직접 사용
 
 신호처리 함수는 Node-RED에 의존하지 않습니다.
 
 ```js
-const { stats, fft, zones } = require('node-red-contrib-vibration');
+const { stats, fft, zones, diagnose } = require('node-red-contrib-vibration');
 
 const f = stats.features(samples);
 const v = fft.velocityRmsFromAcceleration(samples, 5120, { unit: 'g' });
 const zone = zones.classify(v, zones.getClass('iso20816-3-2022', 'group2-rigid').boundaries);
+const d = diagnose.analyze(samples, 16384, {
+    nominalRpm: 1500,
+    bearing: { balls: 9, ballDiameter: 7.94, pitchDiameter: 39.04 },
+    band: [2000, 4000]
+});
 ```
 
 ## 개발

@@ -15,6 +15,7 @@ moves into a worse zone.
 ```
 [accelerometer] → [features] → [zone] → alarm / dashboard / database
                 ↘ [fft] → spectrum peaks
+                ↘ [diagnose] → bearing / unbalance / misalignment findings
 ```
 
 ## Install
@@ -67,21 +68,65 @@ The node can send only when the zone changes, tracked separately per `msg.topic`
 > copy of the document or your site's alarm policy before relying on them. This project is not
 > affiliated with or endorsed by ISO.
 
+### envelope
+
+Envelope spectrum: band-pass around a structural resonance (default 500–2000 Hz), demodulate with a
+Hilbert transform, then take the amplitude spectrum. Repetitive impacts, such as rolling elements
+passing a bearing defect, appear as peaks at their repetition rate. `msg.band = [low, high]`
+overrides the band.
+
+### diagnose
+
+Fault-cause indicators from an acceleration waveform, in one node:
+
+- **Shaft speed**: `msg.rpm` if present, otherwise the 1X peak near the nominal speed (± tolerance),
+  falling back to nominal with a warning.
+- **Shaft levels**: 1X, 2X, 3X in mm/s RMS and the 2X/1X ratio.
+- **Bearing defects**: BPFO, BPFI, BSF and FTF from bearing geometry (balls, ball and pitch diameter,
+  contact angle) or catalogue orders, each with its envelope amplitude, ratio to the surrounding
+  background and number of consecutive harmonics. `msg.bearing` overrides the setting.
+- **Findings** (optional): `outer-race`, `inner-race`, `ball`, `cage` when 1x and 2x of a defect
+  frequency stand out (high confidence with 3+ harmonics, or inner-race lines with 1X sidebands);
+  `unbalance` when 1X dominates and `misalignment` when 2X is strong.
+
+```js
+{
+  speed:   { hz: 25.0, rpm: 1500, source: 'estimated' },
+  shaft:   { x1: 4.1, x2: 1.6, x3: 0.3, x2_x1: 0.39 },
+  bearing: { BPFO: { order: 3.585, freq: 89.6, amp: 0.05, ratio: 355, harmonics: 4 }, ... },
+  envelope:{ band: [2000, 4000], peaks: [{ frequency: 90, order: 3.6, amplitude: 0.05 }, ...] },
+  findings:[{ fault: 'outer-race', confidence: 'high', evidence: 'BPFO 1x-4x above 3x background (1x ratio 355.3x)' }]
+}
+```
+
+> **Limits.** Findings are screening aids, not a diagnosis. A single sensor axis cannot tell unbalance
+> from other 1X causes; the default thresholds (3x background, 2.8 mm/s) are starting points to tune
+> against known-good and known-faulty machines; the envelope band must contain a resonance excited by
+> the impacts. BSF uses the 1x ball spin convention; some catalogues list twice that value.
+
 ## Example
 
-Import **Menu → Import → Examples → node-red-contrib-vibration → vibration-monitoring**. It simulates
-an accelerometer on a pump and runs it through all three nodes.
+Import **Menu → Import → Examples → node-red-contrib-vibration**:
+
+- **vibration-monitoring** simulates an accelerometer on a pump and runs it through features, fft and zone.
+- **bearing-diagnosis** simulates a pump with a 6205 bearing, alternating healthy and outer-race
+  defect messages, and runs it through diagnose and envelope.
 
 ## Programmatic use
 
 The signal-processing helpers have no Node-RED dependency:
 
 ```js
-const { stats, fft, zones } = require('node-red-contrib-vibration');
+const { stats, fft, zones, diagnose } = require('node-red-contrib-vibration');
 
 const f = stats.features(samples);
 const v = fft.velocityRmsFromAcceleration(samples, 5120, { unit: 'g' });
 const zone = zones.classify(v, zones.getClass('iso20816-3-2022', 'group2-rigid').boundaries);
+const d = diagnose.analyze(samples, 16384, {
+    nominalRpm: 1500,
+    bearing: { balls: 9, ballDiameter: 7.94, pitchDiameter: 39.04 },
+    band: [2000, 4000]
+});
 ```
 
 ## Development

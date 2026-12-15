@@ -4,5 +4,8 @@
 module.exports = {
     stats: require('./lib/stats'),
     fft: require('./lib/fft'),
-    zones: require('./lib/zones')
+    zones: require('./lib/zones'),
+    envelope: require('./lib/envelope'),
+    bearing: require('./lib/bearing'),
+    diagnose: require('./lib/diagnose')
 };
