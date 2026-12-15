@@ -90,6 +90,9 @@ Hann, Hamming, Blackman, rectangular 윈도우를 적용한 단측(single-sided)
   (하모닉 3개 이상이거나 내륜 결함에 1X 측대역이 보이면 high), 1X가 우세하면 `unbalance`,
   2X가 크면 `misalignment`.
   평탄하거나 에너지가 0인 신호는 `warnings`에 항목만 남기고 판정은 내지 않습니다.
+  입력은 가속도(g, m/s²), 속도(mm/s, in/s), 변위(µm, mil) 모두 가능하며 축 성분은 입력 단위와 무관하게
+  항상 mm/s RMS로 보고합니다. 속도 입력은 엔벨로프 분석의 충격 감도가 떨어진다는 경고를, 변위 입력은
+  경고와 함께 베어링 판정을 내지 않습니다.
   출력의 `changed`는 같은 `msg.topic`의 이전 메시지와 판정이 달라졌는지를 나타내며, "Only send when
   findings change"를 켜면 달라진 메시지만 내보냅니다.
 

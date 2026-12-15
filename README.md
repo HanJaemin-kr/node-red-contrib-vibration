@@ -91,6 +91,9 @@ Fault-cause indicators from an acceleration waveform, in one node:
   frequency stand out (high confidence with 3+ harmonics, or inner-race lines with 1X sidebands);
   `unbalance` when 1X dominates and `misalignment` when 2X is strong.
   A flat or zero-energy signal produces a `warnings` entry and no findings.
+  Input may be acceleration (g, m/s²), velocity (mm/s, in/s) or displacement (µm, mil); shaft levels are
+  always reported in mm/s RMS. Velocity input adds a warning (envelope analysis is less sensitive to bearing
+  impacts); displacement input adds a warning and produces no bearing findings.
   The output carries `changed` (true when the findings differ from the previous message of the same
   `msg.topic`); enable "Only send when findings change" to forward only those messages.
 

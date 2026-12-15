@@ -51,6 +51,30 @@ describe('lib/indicators', function () {
         s.x2_x1.should.be.approximately(0.4, 0.02);
     });
 
+    describe('input units', function () {
+        const fs = 4096, n = 4096, f = 25, w = 2 * Math.PI * f;
+        const G = 9.80665;
+        const vPeak = 5 * Math.SQRT2; // mm/s
+        const peaks = {
+            'g': vPeak / 1000 * w / G,
+            'm/s2': vPeak / 1000 * w,
+            'mm/s': vPeak,
+            'in/s': vPeak / 25.4,
+            'um': vPeak / 1000 / w * 1e6,
+            'mil': vPeak / 1000 / w * 1e6 / 25.4
+        };
+        Object.keys(peaks).forEach(unit => {
+            it('reports 5 mm/s RMS for ' + unit, function () {
+                const s = shaftIndicators(fft.spectrum(sig.tone(n, fs, f, peaks[unit]), fs), f, unit);
+                s.x1.should.be.approximately(5, 0.1);
+            });
+        });
+        it('lists the supported units in the error', function () {
+            (() => shaftIndicators(fft.spectrum(sig.tone(n, fs, f, 1), fs), f, 'mph'))
+                .should.throw(/"g", "m\/s2", "mm\/s", "in\/s", "um" or "mil"/);
+        });
+    });
+
     it('uses the median as background', function () {
         const spec = { resolution: 1, frequencies: [], amplitudes: [] };
         for (let k = 0; k <= 200; k++) { spec.frequencies.push(k); spec.amplitudes.push(k === 100 ? 50 : 1); }

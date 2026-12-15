@@ -272,3 +272,33 @@ tones, bearing impact trains).
 - `package.json` `node-red.nodes`: register both new nodes; add keywords
   `bearing`, `envelope`, `fault-diagnosis`.
 - CHANGELOG `[0.3.0]`; release via the existing tag-triggered workflow.
+
+## Additions before release
+
+Small additions made after the first implementation, still part of v0.3.0.
+
+- A1. `vibration-diagnose` accepts `msg.band` (array), same rule as the
+  envelope node; otherwise the node setting applies.
+- A2. When `result.warnings` is non-empty the status uses `shape: 'ring'` and
+  appends ` · N warning(s)` to the text; fill colours stay per case.
+- A3. `resolveBand`: if `lo < hi` before clamping but `lo >= hi` after
+  clamping to Nyquist, throw "band low ... is at or above Nyquist ...". The
+  "band low must be lower than band high" message stays for `lo >= hi`
+  before clamping.
+- A4. `toSamples(value, { maxLength })` rejects inputs over `MAX_SAMPLES =
+  1048576` (checked before copying). Nodes read `vibrationMaxSamples` from
+  `settings.js`. `vibration-zone` takes a single number and is unchanged.
+- B. `vibration-diagnose` adds `changed` (findings on only): the signature
+  `fault:confidence` of all findings, sorted, compared with the previous
+  message of the same `msg.topic` (per-topic Map, cleared on close; true for
+  the first message). Option `onlyOnChange` (default off) sends only when
+  `changed` is true; the status is updated either way. With findings off,
+  `changed` is not added and `onlyOnChange` is ignored.
+- C. Input units. `accelUnit` keeps its name; values `g` and `m/s2` are
+  unchanged. Added velocity `mm/s`, `in/s` and displacement `um`, `mil`
+  (1 mil = 25.4 um), defined in one `UNITS` table (`kind`, `toSI`) in
+  `lib/indicators.js`. Shaft levels are converted to mm/s RMS for every unit
+  (acceleration / (2 pi f), velocity as is, displacement * 2 pi f). Velocity
+  input warns that envelope analysis is less sensitive to bearing impacts;
+  displacement input warns that envelope analysis is not meaningful and
+  produces no bearing findings (unbalance and misalignment still apply).

@@ -129,6 +129,41 @@ describe('lib/diagnose analyze', function () {
         run(x).findings.map(f => f.fault).should.eql(['outer-race']);
     });
 
+    describe('velocity and displacement input', function () {
+        const outer = () => sig.add(
+            sig.tone(n, fs, shaftHz, sig.accelForVelocity(1, shaftHz)),
+            sig.impacts(n, fs, { faultHz: orders.BPFO * shaftHz, amp: 0.5 }),
+            sig.noise(n, 0.02, 11)
+        );
+        const vel6 = () => sig.add(sig.tone(n, fs, shaftHz, 6 * Math.SQRT2), sig.noise(n, 0.05, 5));
+
+        it('warns that velocity input is less sensitive for envelope analysis', function () {
+            const r = run(outer(), { unit: 'mm/s' });
+            r.warnings.should.containEql('envelope analysis on velocity input is less sensitive to bearing impacts; use acceleration if available');
+            run(outer(), { unit: 'in/s' }).warnings.join(' ').should.match(/velocity input/);
+        });
+
+        it('finds unbalance from a 6 mm/s RMS 1X velocity tone', function () {
+            const r = run(vel6(), { unit: 'mm/s', bearing: null });
+            r.shaft.x1.should.be.approximately(6, 0.2);
+            r.findings.map(f => f.fault).should.containEql('unbalance');
+        });
+
+        it('warns on displacement input and gives no bearing findings', function () {
+            const r = run(outer(), { unit: 'um' });
+            r.warnings.should.containEql('envelope analysis is not meaningful on displacement input; bearing indicators are not reliable, use acceleration for bearing faults');
+            r.should.have.property('bearing');
+            r.findings.filter(f => ['outer-race', 'inner-race', 'ball', 'cage'].includes(f.fault)).should.eql([]);
+            run(outer(), { unit: 'g' }).findings.map(f => f.fault).should.containEql('outer-race');
+        });
+
+        it('still finds unbalance on displacement input', function () {
+            const um = 6 * Math.SQRT2 / 1000 / (2 * Math.PI * shaftHz) * 1e6;
+            const x = sig.add(sig.tone(n, fs, shaftHz, um), sig.noise(n, 0.05, 6));
+            run(x, { unit: 'um' }).findings.map(f => f.fault).should.containEql('unbalance');
+        });
+    });
+
     it('requires a speed', function () {
         (() => analyze(sig.noise(n, 0.02, 18), fs, {})).should.throw(/shaft speed unknown/);
         (() => analyze(sig.noise(n, 0.02, 18), fs, { rpm: -5 })).should.throw(/rpm/);

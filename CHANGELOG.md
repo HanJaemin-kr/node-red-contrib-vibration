@@ -16,6 +16,13 @@ All notable changes to this project are documented here. The format follows
   optional findings for bearing defects, unbalance and misalignment.
 - `lib/envelope`, `lib/bearing`, `lib/diagnose` exported for programmatic use.
 - Example flow `bearing-diagnosis`.
+- `vibration-diagnose`: `msg.band` overrides the envelope band.
+- `vibration-diagnose`: the status becomes a ring with a warning count when the analysis has warnings.
+- `vibration-diagnose`: `changed` output flag and an "Only send when findings change" option.
+- `vibration-diagnose`: input may be acceleration (g, m/s2), velocity (mm/s, in/s) or displacement
+  (um, mil); shaft levels are always mm/s RMS. Velocity and displacement input add a warning, and
+  displacement input produces no bearing findings.
+- Input length limit: 1,048,576 samples by default, configurable with `vibrationMaxSamples` in settings.js.
 
 ### Fixed
 

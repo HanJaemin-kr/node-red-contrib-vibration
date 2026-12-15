@@ -287,6 +287,16 @@ describe('diagnosis nodes', function () {
             });
         });
 
+        it('accepts displacement input in um', async function () {
+            await helper.load(diagnoseNode, flow({ accelUnit: 'um' }));
+            const um = 6 * Math.SQRT2 / 1000 / (2 * Math.PI * 25) * 1e6;
+            const p = nextMessage(helper.getNode('out'));
+            helper.getNode('n1').receive({ payload: sig.add(sig.tone(N, FS, 25, um), sig.noise(N, 0.05, 6)) });
+            const msg = await p;
+            msg.payload.findings[0].fault.should.equal('unbalance');
+            msg.payload.warnings.join(' ').should.match(/displacement input/);
+        });
+
         it('rejects an invalid msg.bearing', async function () {
             await helper.load(diagnoseNode, flow({}));
             const n1 = helper.getNode('n1');
