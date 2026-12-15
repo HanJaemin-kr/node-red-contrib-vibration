@@ -6,6 +6,11 @@ const { envelope, envelopeSpectrum, resolveBand } = require('../../lib/envelope'
 const sig = require('../signals');
 
 describe('lib/envelope', function () {
+    it('warns when the band holds no FFT bins', function () {
+        const r = envelope(sig.tone(1000, 1000, 100, 1), 1000, { band: [200.3, 200.4] });
+        r.warnings.should.containEql('band contains no FFT bins; widen the band or use a longer record');
+    });
+
     it('recovers the modulation frequency and depth of an AM signal', function () {
         const fs = 16384, n = 16384;
         const x = Array.from({ length: n }, (_, i) => {

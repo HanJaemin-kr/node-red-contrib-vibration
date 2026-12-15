@@ -1,7 +1,7 @@
 'use strict';
 
 const { peaks } = require('../lib/fft');
-const { envelopeSpectrum, DEFAULT_BAND } = require('../lib/envelope');
+const { envelopeSpectrum, resolveBand, DEFAULT_BAND } = require('../lib/envelope');
 const { toSamples, resolveSampleRate, round } = require('../lib/input');
 
 function num(v, fallback) { return v === '' || v == null ? fallback : Number(v); }
@@ -19,7 +19,15 @@ module.exports = function (RED) {
         const decimals = num(config.decimals, null);
         const band = [num(config.bandLow, DEFAULT_BAND[0]), num(config.bandHigh, DEFAULT_BAND[1])];
 
+        let configError = null;
+        try { resolveBand(band, Number.MAX_SAFE_INTEGER); }
+        catch (err) {
+            configError = err;
+            node.status({ fill: 'red', shape: 'ring', text: err.message });
+        }
+
         node.on('input', function (msg, send, done) {
+            if (configError) { done(configError); return; }
             try {
                 const samples = toSamples(RED.util.getMessageProperty(msg, property));
                 const sr = resolveSampleRate(msg, config.sampleRate);

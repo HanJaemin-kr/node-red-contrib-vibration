@@ -86,6 +86,49 @@ describe('lib/diagnose analyze', function () {
         r.warnings.some(w => /FTF .* cannot be resolved/.test(w)).should.be.true();
     });
 
+    const ZERO_OPTS = { nominalRpm: 1500, bearing: BEARING_6205, band: [2000, 4000] };
+
+    it('reports no findings and a warning for a zero signal', function () {
+        const r = analyze(new Array(4096).fill(0), fs, ZERO_OPTS);
+        r.findings.should.eql([]);
+        r.warnings.should.containEql('signal has no energy (flat or constant input)');
+    });
+
+    it('reports no findings and a warning for a constant signal', function () {
+        const r = analyze(new Array(4096).fill(1), fs, ZERO_OPTS);
+        r.findings.should.eql([]);
+        r.warnings.should.containEql('signal has no energy (flat or constant input)');
+    });
+
+    it('does not report unbalance for a zero signal even with shaftMin 0', function () {
+        const r = analyze(new Array(4096).fill(0), fs, Object.assign({ shaftMin: 0 }, ZERO_OPTS));
+        r.findings.should.eql([]);
+    });
+
+    it('estimates speed independently of the findings threshold', function () {
+        // 1X ratio is about 20: well above the speed default of 3, below the threshold of 50
+        const x = sig.add(sig.tone(n, fs, shaftHz, sig.accelForVelocity(1, shaftHz)), sig.noise(n, 0.1, 13));
+        run(x, { threshold: 50 }).speed.source.should.equal('estimated');
+    });
+
+    it('flags misalignment with high confidence when 2X is at least 1.5 times 1X', function () {
+        const x = sig.add(
+            sig.tone(n, fs, shaftHz, sig.accelForVelocity(2, shaftHz)),
+            sig.tone(n, fs, 2 * shaftHz, sig.accelForVelocity(5, 2 * shaftHz)),
+            sig.noise(n, 0.002, 19)
+        );
+        run(x).findings[0].should.containDeep({ fault: 'misalignment', confidence: 'high' });
+    });
+
+    it('produces only outer-race for the outer-race test signal', function () {
+        const x = sig.add(
+            sig.tone(n, fs, shaftHz, sig.accelForVelocity(1, shaftHz)),
+            sig.impacts(n, fs, { faultHz: orders.BPFO * shaftHz, amp: 0.5 }),
+            sig.noise(n, 0.02, 11)
+        );
+        run(x).findings.map(f => f.fault).should.eql(['outer-race']);
+    });
+
     it('requires a speed', function () {
         (() => analyze(sig.noise(n, 0.02, 18), fs, {})).should.throw(/shaft speed unknown/);
         (() => analyze(sig.noise(n, 0.02, 18), fs, { rpm: -5 })).should.throw(/rpm/);

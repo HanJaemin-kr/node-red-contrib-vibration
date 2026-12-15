@@ -68,6 +68,16 @@ describe('diagnosis nodes', function () {
             msg.payload.warnings[0].should.match(/Nyquist/);
         });
 
+        it('does not throw on an invalid band at deploy and errors on the first message', async function () {
+            await helper.load(envelopeNode, flow({ bandLow: 3000, bandHigh: 1000 }));
+            const n1 = helper.getNode('n1');
+            n1.should.be.ok();
+            const p = nextError(n1);
+            n1.receive({ payload: am });
+            const { err } = await p;
+            String(err).should.match(/lower than/);
+        });
+
         it('errors on an invalid band', async function () {
             await helper.load(envelopeNode, flow({ bandLow: 3000, bandHigh: 1000 }));
             const n1 = helper.getNode('n1');
@@ -135,6 +145,47 @@ describe('diagnosis nodes', function () {
             n1.receive({ payload: outerRaceSignal() });
             const { err } = await p;
             String(err).should.match(/shaft speed unknown/);
+        });
+
+        const zeros = () => new Array(N).fill(0);
+
+        it('gives no findings for a zero signal', async function () {
+            await helper.load(diagnoseNode, flow({}));
+            const p = nextMessage(helper.getNode('out'));
+            helper.getNode('n1').receive({ payload: zeros() });
+            const msg = await p;
+            msg.payload.findings.should.eql([]);
+        });
+
+        it('applies the decimals setting', async function () {
+            await helper.load(diagnoseNode, flow({ decimals: 2 }));
+            const p = nextMessage(helper.getNode('out'));
+            helper.getNode('n1').receive({ payload: outerRaceSignal() });
+            const msg = await p;
+            const check = v => {
+                if (typeof v === 'number') { (Math.abs(v * 100 - Math.round(v * 100)) < 1e-6).should.be.true(); }
+                else if (v && typeof v === 'object') { Object.values(v).forEach(check); }
+            };
+            check(msg.payload);
+        });
+
+        it('leaves amplitudes unrounded when decimals is empty', async function () {
+            await helper.load(diagnoseNode, flow({ decimals: '' }));
+            const p = nextMessage(helper.getNode('out'));
+            helper.getNode('n1').receive({ payload: sig.noise(16384, 0.0005, 3) });
+            const msg = await p;
+            const a = msg.payload.bearing.BPFO.amp;
+            a.should.be.above(0);
+            (Math.abs(a * 1000 - Math.round(a * 1000)) > 1e-9).should.be.true();
+        });
+
+        it('errors when orders mode has no orders', async function () {
+            await helper.load(diagnoseNode, flow({ bearingMode: 'orders', bpfo: '', bpfi: '', bsf: '', ftf: '' }));
+            const n1 = helper.getNode('n1');
+            const p = nextError(n1);
+            n1.receive({ payload: outerRaceSignal() });
+            const { err } = await p;
+            String(err).should.match(/geometry/);
         });
 
         it('rejects an invalid msg.bearing', async function () {

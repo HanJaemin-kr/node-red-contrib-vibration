@@ -64,6 +64,9 @@ and settings to those functions (existing pattern).
   `spectrum()` plus `band` (the effective band after clamping).
 - If `hi` exceeds Nyquist it is clamped and a warning string is returned in
   `warnings`. `lo >= hi` (after clamping) or `lo < 0` throws `RangeError`.
+- If no positive-frequency FFT bin falls inside the band, `envelope()` adds
+  the warning `band contains no FFT bins; widen the band or use a longer
+  record`.
 
 ### `lib/bearing.js` (new)
 
@@ -89,6 +92,8 @@ and settings to those functions (existing pattern).
   refine with `interpolatePeak`, compare to the background (see
   indicators). Returns `{ hz, source: 'estimated' }` when
   `ratio >= minRatio`, otherwise `{ hz: nominalHz, source: 'nominal' }`.
+  `estimateShaftHz` keeps its own `minRatio = 3`, independent of the
+  findings threshold.
 
 ### `lib/indicators.js` (new)
 
@@ -101,8 +106,8 @@ without a circular dependency.
     `amp` = max amplitude in the window.
   - **background** = median amplitude over `freq ± max(20 %, 10 bins)`
     excluding the search window (the 10-bin floor keeps enough points at
-    low frequencies); `ratio = amp / background`, capped at 1e6 (also used
-    when background is 0).
+    low frequencies); `ratio = amp / background`, capped at 1e6 when the
+    background is 0 and the amplitude is above 0; 0 when the amplitude is 0.
   - **harmonics** = count of consecutive harmonics 1x, 2x, … up to
     `maxHarmonics` whose own ratio >= `threshold`; harmonics above the top
     of the spectrum are skipped (and reported via a warning by the caller).
@@ -146,7 +151,8 @@ Status: `peak 88.4 Hz` (green) or `no peaks` (grey).
 
 ### Settings
 
-- property / output / sample rate / decimals (as other nodes)
+- property / output / sample rate / decimals (as other nodes; the
+  `decimals` default is empty, meaning no rounding)
 - acceleration unit: `g` | `m/s2`
 - nominal RPM (optional if every message carries `msg.rpm`)
 - speed tolerance (default 10 %)
@@ -196,7 +202,7 @@ Status: `peak 88.4 Hz` (green) or `no peaks` (grey).
 | Fault | Condition | Confidence |
 |---|---|---|
 | `outer-race` (BPFO), `inner-race` (BPFI), `ball` (BSF), `cage` (FTF) | indicator `harmonics >= 2` (1x **and** 2x ratio >= threshold) | `high` if harmonics >= 3, or for BPFI when BPFI − 1X or BPFI + 1X has ratio >= threshold; otherwise `medium` |
-| `unbalance` (wording: "1X dominant, unbalance suspected") | `x1 >= shaftMin` and `x2_x1 < 0.5` | `medium` |
+| `unbalance` (wording: "1X dominant, unbalance suspected") | `x1 > 0`, `x1 >= shaftMin` and `x2_x1 < 0.5` | `medium` |
 | `misalignment` | `x2 >= shaftMin` and `x2_x1 >= 0.5` | `high` if `x2_x1 >= 1.5`, else `medium` |
 
 Why 2x is required: in prototyping, a lone 1x line crossed the 3x
@@ -218,7 +224,8 @@ findings are off.
 
 - **Configuration errors** (validated on deploy: negative RPM, bad bearing
   geometry, `lo >= hi`): red ring status with the message; incoming messages
-  are rejected with the same error.
+  are rejected with the same error. Both `vibration-envelope` and
+  `vibration-diagnose` validate the band at deploy time.
 - **Message errors** (missing sample rate, empty or non-numeric input, no
   speed available, invalid `msg.bearing`): `done(err)` so Catch nodes see
   them; status red ring.

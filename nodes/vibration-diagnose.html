@@ -17,7 +17,11 @@
                 ballDiameter: { value: '', validate: function (v) { return this.bearingMode !== 'geometry' || Number(v) > 0; } },
                 pitchDiameter: { value: '', validate: function (v) { return this.bearingMode !== 'geometry' || Number(v) > Number(this.ballDiameter); } },
                 contactAngle: { value: 0, validate: function (v) { return v === '' || (Number(v) >= 0 && Number(v) <= 60); } },
-                bpfo: { value: '', validate: blankOrPositive },
+                bpfo: { value: '', validate: function (v) {
+                    if (!blankOrPositive(v)) { return false; }
+                    if (this.bearingMode !== 'orders') { return true; }
+                    return [v, this.bpfi, this.bsf, this.ftf].some(x => x !== '' && x != null);
+                } },
                 bpfi: { value: '', validate: blankOrPositive },
                 bsf: { value: '', validate: blankOrPositive },
                 ftf: { value: '', validate: blankOrPositive },
@@ -26,7 +30,7 @@
                 findings: { value: true },
                 threshold: { value: 3, validate: function (v) { return Number(v) > 1; } },
                 shaftMin: { value: 2.8, validate: function (v) { return v !== '' && Number(v) >= 0; } },
-                decimals: { value: 3, validate: function (v) { return v === '' || (Number.isInteger(Number(v)) && Number(v) >= 0); } }
+                decimals: { value: '', validate: function (v) { return v === '' || (Number.isInteger(Number(v)) && Number(v) >= 0); } }
             },
             inputs: 1,
             outputs: 1,

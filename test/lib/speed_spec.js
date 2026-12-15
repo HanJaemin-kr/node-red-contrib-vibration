@@ -20,4 +20,10 @@ describe('lib/speed', function () {
         const spec = fft.spectrum(sig.noise(n, 0.01, 5), fs);
         estimateShaftHz(spec, 25).should.eql({ hz: 25, source: 'nominal' });
     });
+
+    it('falls back to nominal when the tone lies outside a tight tolerance', function () {
+        const fs = 4096, n = 4096;
+        const x = sig.add(sig.tone(n, fs, 24.0, 0.05), sig.noise(n, 0.001, 3));
+        estimateShaftHz(fft.spectrum(x, fs), 25, { tolerance: 0.01 }).should.eql({ hz: 25, source: 'nominal' });
+    });
 });

@@ -2,13 +2,23 @@
 
 require('should');
 const fft = require('../../lib/fft');
-const { indicator, shaftIndicators, background } = require('../../lib/indicators');
+const { indicator, shaftIndicators, background, ratioAt, RATIO_CAP } = require('../../lib/indicators');
 const sig = require('../signals');
 
 function shouldBeNull(v) { (v === null).should.be.true(); }
 
 
 describe('lib/indicators', function () {
+    it('ratioAt is 0 for a line with no energy and capped only for amp > 0 over a zero background', function () {
+        const fs = 1024, n = 1024;
+        ratioAt(fft.spectrum(new Array(n).fill(0), fs), 100).ratio.should.equal(0);
+        const spec = fft.spectrum(sig.tone(n, fs, 100.5, 1), fs);
+        spec.amplitudes.forEach((a, k) => { if (Math.abs(k * spec.resolution - 100.5) > 3) { spec.amplitudes[k] = 0; } });
+        const r = ratioAt(spec, 100.5);
+        r.amp.should.be.above(0);
+        r.ratio.should.equal(RATIO_CAP);
+    });
+
     it('counts harmonics that stand out from the background', function () {
         const fs = 8192, n = 8192;
         const x = sig.add(sig.tone(n, fs, 90, 1), sig.tone(n, fs, 180, 0.6), sig.tone(n, fs, 270, 0.4), sig.noise(n, 0.01, 9));
