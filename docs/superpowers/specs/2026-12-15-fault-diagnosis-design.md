@@ -44,8 +44,10 @@ and settings to those functions (existing pattern).
 
 - Add `ifftInPlace(re, im)` via the conjugate trick on the existing
   `fftInPlace` (conjugate, forward FFT, conjugate, divide by n).
-- Add `interpolatePeak(spec, k)`: parabolic interpolation on the three bins
-  around index `k`, returning `{ frequency, amplitude }`.
+- Add `interpolatePeak(spec, k)`: parabolic fit to the **log** amplitudes of
+  the three bins around index `k` (Gaussian interpolation; linear-amplitude
+  fitting was biased by ~0.05 bin with Hann in prototyping), returning
+  `{ frequency, amplitude }`.
 - Existing functions keep their behaviour and signatures.
 
 ### `lib/envelope.js` (new)
@@ -88,15 +90,19 @@ and settings to those functions (existing pattern).
   indicators). Returns `{ hz, source: 'estimated' }` when
   `ratio >= minRatio`, otherwise `{ hz: nominalHz, source: 'nominal' }`.
 
-### `lib/diagnose.js` (new)
+### `lib/indicators.js` (new)
+
+Split out of `diagnose.js` so `speed.js` can use the background ratio
+without a circular dependency.
 
 - `indicator(spec, freq, { threshold = 3, maxHarmonics = 4 })` returns
-  `{ freq, amp, ratio, harmonics }` or `null` when unresolvable:
+  `{ freq, amp, ratio, harmonics, truncated }` or `null` when unresolvable:
   - **search window** = `freq ± max(2 * resolution, 0.01 * freq)`;
     `amp` = max amplitude in the window.
-  - **background** = median amplitude over `freq ± 20%` excluding the search
-    window; `ratio = amp / background` (`Infinity` guarded to a large finite
-    cap, e.g. 1e6, when background is 0).
+  - **background** = median amplitude over `freq ± max(20 %, 10 bins)`
+    excluding the search window (the 10-bin floor keeps enough points at
+    low frequencies); `ratio = amp / background`, capped at 1e6 (also used
+    when background is 0).
   - **harmonics** = count of consecutive harmonics 1x, 2x, … up to
     `maxHarmonics` whose own ratio >= `threshold`; harmonics above the top
     of the spectrum are skipped (and reported via a warning by the caller).
@@ -105,8 +111,20 @@ and settings to those functions (existing pattern).
 - `shaftIndicators(spec, shaftHz, unit)` returns `{ x1, x2, x3, x2_x1 }` in
   **mm/s RMS**: peak acceleration amplitude at `n * shaftHz` (max within
   the search window) converted with `a * g_or_1 / (2 * pi * f) * 1000 / sqrt(2)`.
-- `findings(result, opts)` applies the rules below and returns an array
-  sorted by severity (high before medium).
+
+### `lib/diagnose.js` (new)
+
+- `findings(result, envSpec, opts)` applies the rules below and returns an
+  array sorted by severity (high before medium).
+- `analyze(samples, sampleRate, opts)` runs the whole pipeline (spectrum,
+  speed, shaft indicators, envelope spectrum, bearing indicators, findings,
+  warnings) and returns the node payload; the node only maps settings and
+  message properties to `opts` and rounds the result.
+
+### `lib/input.js` (changed)
+
+- Add `roundDeep(value, digits)`: rounds every number inside nested plain
+  objects and arrays (used for the node `decimals` setting).
 
 ## Node: `vibration-envelope`
 
@@ -177,9 +195,15 @@ Status: `peak 88.4 Hz` (green) or `no peaks` (grey).
 
 | Fault | Condition | Confidence |
 |---|---|---|
-| `outer-race` (BPFO), `inner-race` (BPFI), `ball` (BSF), `cage` (FTF) | indicator `harmonics >= 1` (1x ratio >= threshold) | `high` if harmonics >= 3, or for BPFI when envelope peaks exist at BPFI ± 1X with ratio >= threshold; otherwise `medium` |
+| `outer-race` (BPFO), `inner-race` (BPFI), `ball` (BSF), `cage` (FTF) | indicator `harmonics >= 2` (1x **and** 2x ratio >= threshold) | `high` if harmonics >= 3, or for BPFI when BPFI − 1X or BPFI + 1X has ratio >= threshold; otherwise `medium` |
 | `unbalance` (wording: "1X dominant, unbalance suspected") | `x1 >= shaftMin` and `x2_x1 < 0.5` | `medium` |
 | `misalignment` | `x2 >= shaftMin` and `x2_x1 >= 0.5` | `high` if `x2_x1 >= 1.5`, else `medium` |
+
+Why 2x is required: in prototyping, a lone 1x line crossed the 3x
+threshold in pure noise (false `ball` finding) and in a real outer-race
+signal (false `cage` at 4.8x). Requiring 1x and 2x gave 0/200 false
+positives on noise while still detecting outer-race defects 50/50 at an
+impact amplitude of 2.5x the noise level.
 
 Out of scope for v1: looseness, gear mesh, electrical faults, multi-axis
 rules.
@@ -205,8 +229,10 @@ findings are off.
 
 ## Testing
 
-Mocha, new files `test/lib/diagnosis_spec.js` and
-`test/nodes/diagnosis_nodes_spec.js` (picked up by the existing glob).
+Mocha, one spec file per new module under `test/lib/` plus
+`test/nodes/diagnosis_nodes_spec.js` (picked up by the existing glob), and
+a shared deterministic signal generator `test/signals.js` (seeded PRNG,
+tones, bearing impact trains).
 
 - `ifftInPlace`: round trip FFT → IFFT reproduces the input (1e-9).
 - `envelope`: 3 kHz carrier amplitude-modulated at 88 Hz → largest envelope
@@ -219,9 +245,10 @@ Mocha, new files `test/lib/diagnosis_spec.js` and
 - `indicator` / `findings` with synthetic signals: outer-race impacts at
   BPFO exciting a resonance → `outer-race`; dominant 1X → `unbalance`;
   strong 2X → `misalignment`; white noise → no findings.
-- Real-data check: a few-KB excerpt of the CWRU outer-race dataset as a
-  fixture, expecting `outer-race`, **only if** its terms permit
-  redistribution in an MIT package; otherwise skip and note it in the plan.
+- Real-data check: **not bundled.** The CWRU Bearing Data Center publishes
+  its files without an explicit redistribution licence, so no excerpt goes
+  into the MIT package. Validation against CWRU (or site data) is a manual
+  step documented in the plan, not a CI test.
 - Node tests with `node-red-node-test-helper`: config validation,
   `msg.rpm` / `msg.bearing` overrides, warnings, error paths, findings off.
 
