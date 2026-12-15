@@ -1,0 +1,42 @@
+'use strict';
+
+require('should');
+const fft = require('../../lib/fft');
+const { envelope, envelopeSpectrum, resolveBand } = require('../../lib/envelope');
+const sig = require('../signals');
+
+describe('lib/envelope', function () {
+    it('recovers the modulation frequency and depth of an AM signal', function () {
+        const fs = 16384, n = 16384;
+        const x = Array.from({ length: n }, (_, i) => {
+            const t = i / fs;
+            return (1 + 0.5 * Math.sin(2 * Math.PI * 88 * t)) * Math.sin(2 * Math.PI * 3000 * t);
+        });
+        const spec = envelopeSpectrum(x, fs, { band: [2500, 3500] });
+        const top = fft.peaks(spec, 1)[0];
+        top.frequency.should.be.approximately(88, spec.resolution);
+        top.amplitude.should.be.approximately(0.5, 0.02);
+        spec.band.should.eql([2500, 3500]);
+        spec.warnings.should.eql([]);
+    });
+
+    it('returns an envelope as long as the input', function () {
+        const x = sig.tone(1000, 8000, 1000, 1);
+        const e = envelope(x, 8000, { band: [500, 1500] });
+        e.envelope.length.should.equal(1000);
+        e.envelope[500].should.be.approximately(1, 0.01);
+    });
+
+    it('clamps the band to Nyquist with a warning', function () {
+        const r = resolveBand([500, 9000], 8000);
+        r.band.should.eql([500, 4000]);
+        r.warnings[0].should.match(/Nyquist/);
+    });
+
+    it('rejects invalid bands', function () {
+        (() => resolveBand([2000, 500], 8000)).should.throw(/lower than/);
+        (() => resolveBand([-1, 500], 8000)).should.throw(/non-negative/);
+        (() => resolveBand([500], 8000)).should.throw(/\[low, high\]/);
+        (() => resolveBand([5000, 9000], 8000)).should.throw(/lower than/);
+    });
+});
