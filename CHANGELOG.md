@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `vibration-fft`: optional frequency bands output their RMS as `bands[{ name, fromHz, toHz, rms }]`; bands are
+  given in Hz or in orders of the running speed (`msg.rpm`), and `msg.bands` overrides them per message (#1).
+- `vibration-zone`: "Baseline-relative" mode: boundaries are a baseline times ratios for A/B, B/C and C/D
+  (default 1.25, 1.5, 2), with the baseline set on the node or sent as `msg.baseline` (#2).
+- `fft.bandsRms`, `fft.validateBands`, `zones.baselineBoundaries`, `zones.validateBaseline` for programmatic use.
+
 ## [0.3.0] - 2026-12-15
 
 ### Added
