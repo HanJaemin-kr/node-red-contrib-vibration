@@ -42,6 +42,8 @@ module.exports = function (RED) {
         const property = config.property || 'payload';
         const output = config.output || 'payload';
         const decimals = num(config.decimals, null);
+        const onlyOnChange = config.onlyOnChange === true;
+        const lastFindings = new Map();
         const opts = {
             unit: config.accelUnit || 'g',
             nominalRpm: num(config.nominalRpm, null),
@@ -71,6 +73,14 @@ module.exports = function (RED) {
                     bearing: msg.bearing != null ? msg.bearing : opts.bearing
                 });
                 const result = roundDeep(analyze(samples, sr, runOpts), decimals);
+                let changed = true;
+                if (result.findings) {
+                    const key = msg.topic === undefined ? '' : String(msg.topic);
+                    const signature = result.findings.map(f => f.fault + ':' + f.confidence).sort().join(',');
+                    changed = lastFindings.get(key) !== signature;
+                    lastFindings.set(key, signature);
+                    result.changed = changed;
+                }
                 RED.util.setMessageProperty(msg, output, result, true);
 
                 const rpmText = round(result.speed.rpm, 0) + ' rpm';
@@ -85,6 +95,7 @@ module.exports = function (RED) {
                     const worst = result.findings[0];
                     node.status({ fill: SEVERITY_FILL[worst.confidence], shape, text: worst.fault + ' (' + worst.confidence + ') · ' + rpmText + warnText });
                 }
+                if (onlyOnChange && result.findings && !changed) { done(); return; }
                 send(msg);
                 done();
             } catch (err) {
@@ -92,6 +103,8 @@ module.exports = function (RED) {
                 done(err);
             }
         });
+
+        node.on('close', function () { lastFindings.clear(); });
     }
 
     RED.nodes.registerType('vibration-diagnose', VibrationDiagnoseNode);

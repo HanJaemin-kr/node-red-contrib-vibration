@@ -90,6 +90,8 @@ Hann, Hamming, Blackman, rectangular 윈도우를 적용한 단측(single-sided)
   (하모닉 3개 이상이거나 내륜 결함에 1X 측대역이 보이면 high), 1X가 우세하면 `unbalance`,
   2X가 크면 `misalignment`.
   평탄하거나 에너지가 0인 신호는 `warnings`에 항목만 남기고 판정은 내지 않습니다.
+  출력의 `changed`는 같은 `msg.topic`의 이전 메시지와 판정이 달라졌는지를 나타내며, "Only send when
+  findings change"를 켜면 달라진 메시지만 내보냅니다.
 
 ```js
 {

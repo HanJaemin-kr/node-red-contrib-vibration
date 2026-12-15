@@ -228,6 +228,65 @@ describe('diagnosis nodes', function () {
             }
         });
 
+        describe('changed findings', function () {
+            const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+            it('flags the first message and then unchanged findings', async function () {
+                await helper.load(diagnoseNode, flow({}));
+                const n1 = helper.getNode('n1');
+                const out = helper.getNode('out');
+                let p = nextMessage(out);
+                n1.receive({ payload: outerRaceSignal() });
+                (await p).payload.changed.should.equal(true);
+                p = nextMessage(out);
+                n1.receive({ payload: outerRaceSignal() });
+                (await p).payload.changed.should.equal(false);
+            });
+
+            it('sends only on change when onlyOnChange is set', async function () {
+                await helper.load(diagnoseNode, flow({ onlyOnChange: true }));
+                const n1 = helper.getNode('n1');
+                const received = [];
+                helper.getNode('out').on('input', m => received.push(m));
+                n1.receive({ payload: outerRaceSignal() });
+                await wait(300);
+                n1.receive({ payload: outerRaceSignal() });
+                await wait(300);
+                received.length.should.equal(1);
+                received[0].payload.changed.should.equal(true);
+                n1.receive({ payload: sig.noise(16384, 0.02, 15) });
+                await wait(300);
+                received.length.should.equal(2);
+                received[1].payload.findings.should.eql([]);
+                received[1].payload.changed.should.equal(true);
+            });
+
+            it('tracks topics independently', async function () {
+                await helper.load(diagnoseNode, flow({}));
+                const n1 = helper.getNode('n1');
+                const out = helper.getNode('out');
+                let p = nextMessage(out);
+                n1.receive({ payload: outerRaceSignal(), topic: 'A' });
+                (await p).payload.changed.should.equal(true);
+                p = nextMessage(out);
+                n1.receive({ payload: outerRaceSignal(), topic: 'B' });
+                (await p).payload.changed.should.equal(true);
+                p = nextMessage(out);
+                n1.receive({ payload: outerRaceSignal(), topic: 'A' });
+                (await p).payload.changed.should.equal(false);
+            });
+
+            it('adds no changed flag when findings are off', async function () {
+                await helper.load(diagnoseNode, flow({ findings: false, onlyOnChange: true }));
+                const out = helper.getNode('out');
+                for (let i = 0; i < 2; i++) {
+                    const p = nextMessage(out);
+                    helper.getNode('n1').receive({ payload: outerRaceSignal() });
+                    (await p).payload.should.not.have.property('changed');
+                }
+            });
+        });
+
         it('rejects an invalid msg.bearing', async function () {
             await helper.load(diagnoseNode, flow({}));
             const n1 = helper.getNode('n1');
