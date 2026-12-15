@@ -78,7 +78,7 @@ Hann, Hamming, Blackman, rectangular 윈도우를 적용한 단측(single-sided)
 
 ### diagnose
 
-가속도 파형에서 고장 원인 지표를 한 번에 계산합니다.
+진동 파형(가속도, 속도, 변위)에서 고장 원인 지표를 한 번에 계산합니다.
 
 - **회전속도**: `msg.rpm`이 있으면 그 값을, 없으면 정격 속도 ±허용범위에서 찾은 1X 피크를 씁니다.
   피크가 뚜렷하지 않으면 정격 속도를 쓰고 경고를 남깁니다.
@@ -95,6 +95,7 @@ Hann, Hamming, Blackman, rectangular 윈도우를 적용한 단측(single-sided)
   경고와 함께 베어링 판정을 내지 않습니다.
   출력의 `changed`는 같은 `msg.topic`의 이전 메시지와 판정이 달라졌는지를 나타내며, "Only send when
   findings change"를 켜면 달라진 메시지만 내보냅니다.
+  `msg.band`는 엔벨로프 노드와 같이 메시지마다 엔벨로프 대역을 덮어씁니다.
 
 ```js
 {

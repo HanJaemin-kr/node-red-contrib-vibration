@@ -148,7 +148,7 @@
 </script>
 
 <script type="text/html" data-help-name="vibration-diagnose">
-    <p>Fault-cause indicators from an acceleration waveform: shaft speed, 1X/2X/3X levels, rolling-element
+    <p>Fault-cause indicators from a vibration waveform (acceleration, velocity or displacement): shaft speed, 1X/2X/3X levels, rolling-element
        bearing defect frequencies in the envelope spectrum, and optional rule-based findings.</p>
     <h3>Inputs</h3>
     <dl class="message-properties">
@@ -189,10 +189,11 @@
        are not reliable, so no bearing findings are produced (unbalance and misalignment still are). Both cases
        add an entry to <code>warnings</code>.</p>
     <h3>Status</h3>
-    <p>The status dot shows the worst finding (red high, yellow medium, green OK, grey when findings are off).
-       When the analysis produced warnings the dot becomes a ring and the text ends with the warning
-       count; the details are in <code>payload.warnings</code>.</p>
+    <p>The status shows the worst finding (red high, yellow medium, green OK) as a dot. When the analysis
+       produced warnings it becomes a ring and the text ends with the warning count; the details are in
+       <code>payload.warnings</code>. When findings are off, the status is always a grey ring.</p>
     <h3>Details</h3>
+    <p>Inputs longer than 1,048,576 samples are rejected; raise the limit with <code>vibrationMaxSamples</code> in settings.js.</p>
     <p>Without <code>msg.rpm</code>, the node looks for the 1X peak within the tolerance around the nominal
        speed and falls back to nominal (with a warning) when none stands out.</p>
     <p><code>ratio</code> is the amplitude at a frequency divided by the median of its surroundings;

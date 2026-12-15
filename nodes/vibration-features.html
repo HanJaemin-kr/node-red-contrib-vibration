@@ -91,6 +91,7 @@
             <code>velocityBand</code> when velocity is enabled.</dd>
     </dl>
     <h3>Details</h3>
+    <p>Inputs longer than 1,048,576 samples are rejected; raise the limit with <code>vibrationMaxSamples</code> in settings.js.</p>
     <p><code>kurtosis</code> is the non-excess kurtosis: Gaussian noise gives about 3, a pure sine 1.5.
        Rising kurtosis and crest factor are early signs of impacting, such as rolling-bearing defects.</p>
     <p>Velocity RMS is computed by integrating the acceleration spectrum within the band

@@ -20,9 +20,12 @@ All notable changes to this project are documented here. The format follows
 - `vibration-diagnose`: the status becomes a ring with a warning count when the analysis has warnings.
 - `vibration-diagnose`: `changed` output flag and an "Only send when findings change" option.
 - `vibration-diagnose`: input may be acceleration (g, m/s2), velocity (mm/s, in/s) or displacement
-  (um, mil); shaft levels are always mm/s RMS. Velocity and displacement input add a warning, and
-  displacement input produces no bearing findings.
-- Input length limit: 1,048,576 samples by default, configurable with `vibrationMaxSamples` in settings.js.
+  (um, mil); shaft levels are always mm/s RMS. Velocity and displacement input add a warning (only when
+  bearing indicators are requested), and displacement input produces no bearing findings.
+
+### Changed
+
+- All waveform nodes (features, fft, envelope, diagnose) now reject inputs longer than 1,048,576 samples by default; raise the limit with `vibrationMaxSamples` in settings.js.
 
 ### Fixed
 

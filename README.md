@@ -79,7 +79,7 @@ overrides the band.
 
 ### diagnose
 
-Fault-cause indicators from an acceleration waveform, in one node:
+Fault-cause indicators from a vibration waveform (acceleration, velocity or displacement), in one node:
 
 - **Shaft speed**: `msg.rpm` if present, otherwise the 1X peak near the nominal speed (± tolerance),
   falling back to nominal with a warning.
@@ -96,6 +96,7 @@ Fault-cause indicators from an acceleration waveform, in one node:
   impacts); displacement input adds a warning and produces no bearing findings.
   The output carries `changed` (true when the findings differ from the previous message of the same
   `msg.topic`); enable "Only send when findings change" to forward only those messages.
+  `msg.band` overrides the envelope band per message, like the envelope node.
 
 ```js
 {
