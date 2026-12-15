@@ -13,9 +13,9 @@
 알람을 냅니다.
 
 ```
-[accelerometer] → [features] → [zone] → alarm / dashboard / database
-                ↘ [fft] → spectrum peaks
-                ↘ [diagnose] → bearing / unbalance / misalignment findings
+[가속도계] → [features] → [zone] → 알람 / 대시보드 / 데이터베이스
+          ↘ [fft] → 스펙트럼 피크
+          ↘ [diagnose] → 베어링 / 불평형 / 정렬불량 판정
 ```
 
 ## 설치
@@ -87,6 +87,7 @@ Hann, Hamming, Blackman, rectangular 윈도우를 적용한 단측(single-sided)
 - **판정**(선택): 결함 주파수의 1x와 2x가 함께 두드러지면 `outer-race`, `inner-race`, `ball`, `cage`
   (하모닉 3개 이상이거나 내륜 결함에 1X 측대역이 보이면 high), 1X가 우세하면 `unbalance`,
   2X가 크면 `misalignment`.
+  평탄하거나 에너지가 0인 신호는 `warnings`에 항목만 남기고 판정은 내지 않습니다.
 
 ```js
 {

@@ -20,7 +20,6 @@ All notable changes to this project are documented here. The format follows
 ### Fixed
 
 - Example flows now include a tab, so they also run when used directly as a flow file.
-```
 
 ## [0.2.0] - 2026-12-14
 

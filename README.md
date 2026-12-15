@@ -88,6 +88,7 @@ Fault-cause indicators from an acceleration waveform, in one node:
 - **Findings** (optional): `outer-race`, `inner-race`, `ball`, `cage` when 1x and 2x of a defect
   frequency stand out (high confidence with 3+ harmonics, or inner-race lines with 1X sidebands);
   `unbalance` when 1X dominates and `misalignment` when 2X is strong.
+  A flat or zero-energy signal produces a `warnings` entry and no findings.
 
 ```js
 {
