@@ -1,0 +1,106 @@
+<script type="text/javascript">
+    RED.nodes.registerType('vibration-envelope', {
+        category: 'vibration',
+        color: '#9FC5B4',
+        defaults: {
+            name: { value: '' },
+            property: { value: 'payload', required: true },
+            output: { value: 'payload', required: true },
+            sampleRate: { value: '', validate: function (v) { return v === '' || Number(v) > 0; } },
+            bandLow: { value: 500, validate: function (v) { return v !== '' && Number(v) >= 0; } },
+            bandHigh: { value: 2000, validate: function (v) { return Number(v) > Number(this.bandLow); } },
+            window: { value: 'hann' },
+            peaks: { value: 5, validate: function (v) { return Number.isInteger(Number(v)) && Number(v) >= 0; } },
+            includeSpectrum: { value: false },
+            maxFrequency: { value: '', validate: function (v) { return v === '' || Number(v) > 0; } },
+            decimals: { value: '', validate: function (v) { return v === '' || (Number.isInteger(Number(v)) && Number(v) >= 0); } }
+        },
+        inputs: 1,
+        outputs: 1,
+        icon: 'font-awesome/fa-signal',
+        label: function () { return this.name || 'vibration envelope'; },
+        paletteLabel: 'envelope',
+        oneditprepare: function () {
+            $('#node-input-property').typedInput({ types: ['msg'] });
+            $('#node-input-output').typedInput({ types: ['msg'] });
+            function toggle() { $('.vibration-spectrum-row').toggle($('#node-input-includeSpectrum').is(':checked')); }
+            $('#node-input-includeSpectrum').on('change', toggle);
+            toggle();
+        }
+    });
+</script>
+
+<script type="text/html" data-template-name="vibration-envelope">
+    <div class="form-row">
+        <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-input-name">
+    </div>
+    <div class="form-row">
+        <label for="node-input-property"><i class="fa fa-sign-in"></i> Input</label>
+        <input type="text" id="node-input-property">
+    </div>
+    <div class="form-row">
+        <label for="node-input-output"><i class="fa fa-sign-out"></i> Output</label>
+        <input type="text" id="node-input-output">
+    </div>
+    <div class="form-row">
+        <label for="node-input-sampleRate"><i class="fa fa-clock-o"></i> Sample rate</label>
+        <input type="text" id="node-input-sampleRate" placeholder="Hz (or msg.sampleRate)" style="width:180px;"> Hz
+    </div>
+    <div class="form-row">
+        <label for="node-input-bandLow">Band</label>
+        <input type="text" id="node-input-bandLow" style="width:80px;"> –
+        <input type="text" id="node-input-bandHigh" style="width:80px;"> Hz
+    </div>
+    <div class="form-row">
+        <label for="node-input-window">Window</label>
+        <select id="node-input-window" style="width:180px;">
+            <option value="hann">Hann</option>
+            <option value="hamming">Hamming</option>
+            <option value="blackman">Blackman</option>
+            <option value="rectangular">Rectangular</option>
+        </select>
+    </div>
+    <div class="form-row">
+        <label for="node-input-peaks">Peaks</label>
+        <input type="text" id="node-input-peaks" style="width:70px;">
+    </div>
+    <div class="form-row">
+        <label>&nbsp;</label>
+        <input type="checkbox" id="node-input-includeSpectrum" style="width:auto; margin:0 6px 0 0;">
+        <label for="node-input-includeSpectrum" style="width:auto;">Include full spectrum</label>
+    </div>
+    <div class="form-row vibration-spectrum-row">
+        <label for="node-input-maxFrequency">Up to</label>
+        <input type="text" id="node-input-maxFrequency" placeholder="Nyquist" style="width:120px;"> Hz
+    </div>
+    <div class="form-row">
+        <label for="node-input-decimals">Decimals</label>
+        <input type="text" id="node-input-decimals" placeholder="no rounding" style="width:120px;">
+    </div>
+</script>
+
+<script type="text/html" data-help-name="vibration-envelope">
+    <p>Computes the envelope spectrum of a waveform: band-pass around a structural resonance,
+       demodulate, then take the amplitude spectrum. Repetitive impacts, such as a ball rolling over a
+       bearing defect, show up as peaks at their repetition rate.</p>
+    <h3>Inputs</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">number[] | TypedArray</span></dt>
+        <dd>The waveform samples (the input property is configurable).</dd>
+        <dt class="optional">sampleRate <span class="property-type">number</span></dt>
+        <dd>Sampling rate in Hz. Overrides the node setting.</dd>
+        <dt class="optional">band <span class="property-type">[number, number]</span></dt>
+        <dd>Band-pass edges in Hz. Overrides the node setting.</dd>
+    </dl>
+    <h3>Outputs</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">object</span></dt>
+        <dd><code>sampleRate, window, nfft, resolution, band, peaks[{frequency, amplitude}]</code>, plus
+            <code>frequencies</code> and <code>amplitudes</code> when the full spectrum is included, and
+            <code>warnings</code> when the band was clamped to Nyquist.</dd>
+    </dl>
+    <h3>Details</h3>
+    <p>Choose a band that contains a resonance excited by the impacts, typically a few kHz for rolling
+       bearings, and well above the running speed and its first harmonics.</p>
+</script>

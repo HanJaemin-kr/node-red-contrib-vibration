@@ -1,0 +1,62 @@
+'use strict';
+
+const { peaks } = require('../lib/fft');
+const { envelopeSpectrum, DEFAULT_BAND } = require('../lib/envelope');
+const { toSamples, resolveSampleRate, round } = require('../lib/input');
+
+function num(v, fallback) { return v === '' || v == null ? fallback : Number(v); }
+
+module.exports = function (RED) {
+    function VibrationEnvelopeNode(config) {
+        RED.nodes.createNode(this, config);
+        const node = this;
+        const property = config.property || 'payload';
+        const output = config.output || 'payload';
+        const windowName = config.window || 'hann';
+        const peakCount = num(config.peaks, 5);
+        const includeSpectrum = config.includeSpectrum === true;
+        const maxFrequency = num(config.maxFrequency, null);
+        const decimals = num(config.decimals, null);
+        const band = [num(config.bandLow, DEFAULT_BAND[0]), num(config.bandHigh, DEFAULT_BAND[1])];
+
+        node.on('input', function (msg, send, done) {
+            try {
+                const samples = toSamples(RED.util.getMessageProperty(msg, property));
+                const sr = resolveSampleRate(msg, config.sampleRate);
+                const spec = envelopeSpectrum(samples, sr, { band: Array.isArray(msg.band) ? msg.band : band, window: windowName });
+                const r = v => round(v, decimals);
+
+                const result = {
+                    sampleRate: sr,
+                    window: windowName,
+                    nfft: spec.nfft,
+                    resolution: spec.resolution,
+                    band: spec.band,
+                    peaks: peaks(spec, peakCount).map(p => ({ frequency: r(p.frequency), amplitude: r(p.amplitude) }))
+                };
+                if (includeSpectrum) {
+                    let end = spec.frequencies.length;
+                    if (maxFrequency != null) {
+                        end = spec.frequencies.findIndex(f => f > maxFrequency);
+                        if (end === -1) { end = spec.frequencies.length; }
+                    }
+                    result.frequencies = spec.frequencies.slice(0, end).map(r);
+                    result.amplitudes = spec.amplitudes.slice(0, end).map(r);
+                }
+                if (spec.warnings.length) { result.warnings = spec.warnings; }
+                RED.util.setMessageProperty(msg, output, result, true);
+                const top = result.peaks[0];
+                node.status(top
+                    ? { fill: 'green', shape: 'dot', text: 'peak ' + round(top.frequency, 1) + ' Hz' }
+                    : { fill: 'grey', shape: 'ring', text: 'no peaks' });
+                send(msg);
+                done();
+            } catch (err) {
+                node.status({ fill: 'red', shape: 'ring', text: err.message });
+                done(err);
+            }
+        });
+    }
+
+    RED.nodes.registerType('vibration-envelope', VibrationEnvelopeNode);
+};

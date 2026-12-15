@@ -45,7 +45,8 @@
     "nodes": {
       "vibration-features": "nodes/vibration-features.js",
       "vibration-fft": "nodes/vibration-fft.js",
-      "vibration-zone": "nodes/vibration-zone.js"
+      "vibration-zone": "nodes/vibration-zone.js",
+      "vibration-envelope": "nodes/vibration-envelope.js"
     }
   },
   "devDependencies": {

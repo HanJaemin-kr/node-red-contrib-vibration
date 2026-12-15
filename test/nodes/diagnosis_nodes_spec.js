@@ -1,0 +1,149 @@
+'use strict';
+
+require('should');
+const helper = require('node-red-node-test-helper');
+const envelopeNode = require('../../nodes/vibration-envelope.js');
+const diagnoseNode = require('../../nodes/vibration-diagnose.js');
+const { faultOrders } = require('../../lib/bearing');
+const sig = require('../signals');
+
+helper.init(require.resolve('node-red'));
+
+function nextMessage(node) {
+    return new Promise(resolve => node.once('input', resolve));
+}
+
+function nextError(node) {
+    return new Promise(resolve => {
+        const orig = node.error;
+        node.error = function (err, msg) { node.error = orig; resolve({ err, msg }); };
+    });
+}
+
+const FS = 16384, N = 16384;
+const GEOMETRY = { bearingMode: 'geometry', balls: 9, ballDiameter: 7.94, pitchDiameter: 39.04, contactAngle: 0 };
+
+function outerRaceSignal(seed = 21) {
+    const bpfo = faultOrders({ balls: 9, ballDiameter: 7.94, pitchDiameter: 39.04 }).BPFO * 25;
+    return sig.add(
+        sig.tone(N, FS, 25, sig.accelForVelocity(1, 25)),
+        sig.impacts(N, FS, { faultHz: bpfo, amp: 0.5 }),
+        sig.noise(N, 0.02, seed)
+    );
+}
+
+describe('diagnosis nodes', function () {
+    before(function (done) { helper.startServer(done); });
+    after(function (done) { helper.stopServer(done); });
+    afterEach(() => helper.unload());
+
+    describe('vibration-envelope', function () {
+        const flow = extra => [
+            Object.assign({ id: 'n1', type: 'vibration-envelope', sampleRate: FS, bandLow: 2500, bandHigh: 3500, wires: [['out']] }, extra),
+            { id: 'out', type: 'helper' }
+        ];
+        const am = Array.from({ length: N }, (_, i) => {
+            const t = i / FS;
+            return (1 + 0.5 * Math.sin(2 * Math.PI * 88 * t)) * Math.sin(2 * Math.PI * 3000 * t);
+        });
+
+        it('reports the modulation frequency', async function () {
+            await helper.load(envelopeNode, flow({ peaks: 1 }));
+            const out = helper.getNode('out');
+            const p = nextMessage(out);
+            helper.getNode('n1').receive({ payload: am });
+            const msg = await p;
+            msg.payload.band.should.eql([2500, 3500]);
+            msg.payload.peaks[0].frequency.should.be.approximately(88, 1);
+            msg.payload.should.not.have.property('warnings');
+        });
+
+        it('accepts msg.band and warns when clamped', async function () {
+            await helper.load(envelopeNode, flow({}));
+            const out = helper.getNode('out');
+            const p = nextMessage(out);
+            helper.getNode('n1').receive({ payload: am, band: [2500, 9000] });
+            const msg = await p;
+            msg.payload.band.should.eql([2500, 8192]);
+            msg.payload.warnings[0].should.match(/Nyquist/);
+        });
+
+        it('errors on an invalid band', async function () {
+            await helper.load(envelopeNode, flow({ bandLow: 3000, bandHigh: 1000 }));
+            const n1 = helper.getNode('n1');
+            const p = nextError(n1);
+            n1.receive({ payload: am });
+            const { err } = await p;
+            String(err).should.match(/lower than/);
+        });
+    });
+
+    describe('vibration-diagnose', function () {
+        const flow = extra => [
+            Object.assign({
+                id: 'n1', type: 'vibration-diagnose', sampleRate: FS, accelUnit: 'g',
+                nominalRpm: 1500, bandLow: 2000, bandHigh: 4000, decimals: 3, wires: [['out']]
+            }, GEOMETRY, extra),
+            { id: 'out', type: 'helper' }
+        ];
+
+        it('diagnoses an outer-race defect', async function () {
+            await helper.load(diagnoseNode, flow({}));
+            const out = helper.getNode('out');
+            const p = nextMessage(out);
+            helper.getNode('n1').receive({ payload: outerRaceSignal() });
+            const msg = await p;
+            msg.payload.speed.source.should.equal('estimated');
+            msg.payload.findings[0].should.containDeep({ fault: 'outer-race', confidence: 'high' });
+            msg.payload.bearing.BPFO.order.should.equal(3.585);
+        });
+
+        it('uses msg.rpm and msg.bearing overrides', async function () {
+            await helper.load(diagnoseNode, flow({ bearingMode: 'none' }));
+            const out = helper.getNode('out');
+            const p = nextMessage(out);
+            helper.getNode('n1').receive({ payload: outerRaceSignal(), rpm: 1500, bearing: { bpfo: 3.585 } });
+            const msg = await p;
+            msg.payload.speed.source.should.equal('msg');
+            Object.keys(msg.payload.bearing).should.eql(['BPFO']);
+            msg.payload.findings[0].fault.should.equal('outer-race');
+        });
+
+        it('omits findings when switched off', async function () {
+            await helper.load(diagnoseNode, flow({ findings: false }));
+            const out = helper.getNode('out');
+            const p = nextMessage(out);
+            helper.getNode('n1').receive({ payload: outerRaceSignal() });
+            const msg = await p;
+            msg.payload.should.not.have.property('findings');
+            msg.payload.should.have.property('bearing');
+        });
+
+        it('rejects messages when the bearing settings are invalid', async function () {
+            await helper.load(diagnoseNode, flow({ ballDiameter: 50 }));
+            const n1 = helper.getNode('n1');
+            const p = nextError(n1);
+            n1.receive({ payload: outerRaceSignal() });
+            const { err } = await p;
+            String(err).should.match(/smaller than pitchDiameter/);
+        });
+
+        it('errors when no speed is available', async function () {
+            await helper.load(diagnoseNode, flow({ nominalRpm: '' }));
+            const n1 = helper.getNode('n1');
+            const p = nextError(n1);
+            n1.receive({ payload: outerRaceSignal() });
+            const { err } = await p;
+            String(err).should.match(/shaft speed unknown/);
+        });
+
+        it('rejects an invalid msg.bearing', async function () {
+            await helper.load(diagnoseNode, flow({}));
+            const n1 = helper.getNode('n1');
+            const p = nextError(n1);
+            n1.receive({ payload: outerRaceSignal(), bearing: { bpfo: -1 } });
+            const { err } = await p;
+            String(err).should.match(/bpfo/);
+        });
+    });
+});
