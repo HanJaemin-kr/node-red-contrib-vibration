@@ -3,9 +3,7 @@
 const { analyze } = require('../lib/diagnose');
 const { faultOrders } = require('../lib/bearing');
 const { DEFAULT_BAND } = require('../lib/envelope');
-const { toSamples, resolveSampleRate, round, roundDeep } = require('../lib/input');
-
-function num(v, fallback) { return v === '' || v == null ? fallback : Number(v); }
+const { toSamples, resolveSampleRate, num, round, roundDeep } = require('../lib/input');
 
 /** Bearing object from node settings, or null when mode is 'none'. */
 function bearingFromConfig(config) {

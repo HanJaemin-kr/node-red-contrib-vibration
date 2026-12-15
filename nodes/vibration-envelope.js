@@ -2,9 +2,7 @@
 
 const { peaks } = require('../lib/fft');
 const { envelopeSpectrum, resolveBand, DEFAULT_BAND } = require('../lib/envelope');
-const { toSamples, resolveSampleRate, round } = require('../lib/input');
-
-function num(v, fallback) { return v === '' || v == null ? fallback : Number(v); }
+const { toSamples, resolveSampleRate, num, round } = require('../lib/input');
 
 module.exports = function (RED) {
     function VibrationEnvelopeNode(config) {
