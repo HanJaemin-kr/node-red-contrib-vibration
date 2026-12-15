@@ -1,29 +1,48 @@
 [
     {
+        "id": "a1f0c0de00000000",
+        "type": "tab",
+        "label": "Vibration monitoring",
+        "disabled": false,
+        "info": ""
+    },
+    {
         "id": "a1f0c0de00000001",
         "type": "inject",
+        "z": "a1f0c0de00000000",
         "name": "every 5 s",
         "props": [],
         "repeat": "5",
         "once": true,
         "onceDelay": "1",
-        "wires": [["a1f0c0de00000002"]],
+        "wires": [
+            [
+                "a1f0c0de00000002"
+            ]
+        ],
         "x": 140,
         "y": 120
     },
     {
         "id": "a1f0c0de00000002",
         "type": "function",
+        "z": "a1f0c0de00000000",
         "name": "simulate accelerometer (g)",
         "func": "// 25 Hz running speed + 2x harmonic + random bearing impacts + noise\nconst fs = 5120, n = 4096;\nconst wave = new Array(n);\nconst severity = 0.5 + Math.random() * 2; // drifts between runs\nfor (let i = 0; i < n; i++) {\n    const t = i / fs;\n    let a = 0.05 * severity * Math.sin(2 * Math.PI * 25 * t)\n          + 0.02 * severity * Math.sin(2 * Math.PI * 50 * t)\n          + 0.005 * (Math.random() - 0.5);\n    if (i % 160 < 3) { a += 0.3 * (Math.random() - 0.5); }\n    wave[i] = a;\n}\nmsg.topic = 'pump-01';\nmsg.sampleRate = fs;\nmsg.payload = wave;\nreturn msg;",
         "outputs": 1,
-        "wires": [["a1f0c0de00000003", "a1f0c0de00000005"]],
+        "wires": [
+            [
+                "a1f0c0de00000003",
+                "a1f0c0de00000005"
+            ]
+        ],
         "x": 360,
         "y": 120
     },
     {
         "id": "a1f0c0de00000003",
         "type": "vibration-features",
+        "z": "a1f0c0de00000000",
         "name": "",
         "property": "payload",
         "output": "payload",
@@ -34,13 +53,18 @@
         "fmin": 10,
         "fmax": 1000,
         "decimals": "3",
-        "wires": [["a1f0c0de00000004"]],
+        "wires": [
+            [
+                "a1f0c0de00000004"
+            ]
+        ],
         "x": 600,
         "y": 100
     },
     {
         "id": "a1f0c0de00000004",
         "type": "vibration-zone",
+        "z": "a1f0c0de00000000",
         "name": "",
         "property": "payload.velocityRms",
         "output": "zone",
@@ -52,13 +76,18 @@
         "bc": "",
         "cd": "",
         "onlyOnChange": false,
-        "wires": [["a1f0c0de00000006"]],
+        "wires": [
+            [
+                "a1f0c0de00000006"
+            ]
+        ],
         "x": 800,
         "y": 100
     },
     {
         "id": "a1f0c0de00000005",
         "type": "vibration-fft",
+        "z": "a1f0c0de00000000",
         "name": "",
         "property": "payload",
         "output": "payload",
@@ -68,13 +97,18 @@
         "includeSpectrum": false,
         "maxFrequency": "",
         "decimals": "4",
-        "wires": [["a1f0c0de00000007"]],
+        "wires": [
+            [
+                "a1f0c0de00000007"
+            ]
+        ],
         "x": 590,
         "y": 160
     },
     {
         "id": "a1f0c0de00000006",
         "type": "debug",
+        "z": "a1f0c0de00000000",
         "name": "features + zone",
         "active": true,
         "tosidebar": true,
@@ -88,6 +122,7 @@
     {
         "id": "a1f0c0de00000007",
         "type": "debug",
+        "z": "a1f0c0de00000000",
         "name": "spectrum peaks",
         "active": true,
         "tosidebar": true,

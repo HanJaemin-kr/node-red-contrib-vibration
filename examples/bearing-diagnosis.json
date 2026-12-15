@@ -1,0 +1,127 @@
+[
+    {
+        "id": "b2d1a90000000000",
+        "type": "tab",
+        "label": "Bearing diagnosis",
+        "disabled": false,
+        "info": "Simulated pump with a 6205 bearing. Every other message carries an outer-race defect."
+    },
+    {
+        "id": "b2d1a90000000001",
+        "type": "inject",
+        "z": "b2d1a90000000000",
+        "name": "every 5 s",
+        "props": [],
+        "repeat": "5",
+        "once": true,
+        "onceDelay": "1",
+        "wires": [
+            [
+                "b2d1a90000000002"
+            ]
+        ],
+        "x": 130,
+        "y": 120
+    },
+    {
+        "id": "b2d1a90000000002",
+        "type": "function",
+        "z": "b2d1a90000000000",
+        "name": "simulate pump (g)",
+        "func": "// 1500 rpm pump, 6205 bearing. Alternates healthy / outer-race defect every message.\nconst fs = 16384, n = 16384, shaft = 25;\nconst bpfo = 3.585 * shaft;\nconst faulty = (context.get('count') || 0) % 2 === 1;\ncontext.set('count', (context.get('count') || 0) + 1);\nconst wave = new Array(n);\nfor (let i = 0; i < n; i++) {\n    const t = i / fs;\n    wave[i] = 0.004 * Math.sin(2 * Math.PI * shaft * t) + 0.02 * (Math.random() - 0.5);\n}\nif (faulty) {\n    // each ball pass rings a 3 kHz structural resonance\n    for (let s = 0; s < n; s += fs / bpfo) {\n        const s0 = Math.round(s);\n        for (let j = 0; j < 100 && s0 + j < n; j++) {\n            wave[s0 + j] += 0.3 * Math.exp(-800 * j / fs) * Math.sin(2 * Math.PI * 3000 * j / fs);\n        }\n    }\n}\nmsg.topic = faulty ? 'pump-01 (outer-race defect)' : 'pump-01 (healthy)';\nmsg.sampleRate = fs;\nmsg.payload = wave;\nreturn msg;",
+        "outputs": 1,
+        "wires": [
+            [
+                "b2d1a90000000003",
+                "b2d1a90000000005"
+            ]
+        ],
+        "x": 330,
+        "y": 120
+    },
+    {
+        "id": "b2d1a90000000003",
+        "type": "vibration-diagnose",
+        "z": "b2d1a90000000000",
+        "name": "",
+        "property": "payload",
+        "output": "payload",
+        "sampleRate": "",
+        "accelUnit": "g",
+        "nominalRpm": "1500",
+        "tolerance": "10",
+        "bearingMode": "geometry",
+        "balls": "9",
+        "ballDiameter": "7.94",
+        "pitchDiameter": "39.04",
+        "contactAngle": "0",
+        "bpfo": "",
+        "bpfi": "",
+        "bsf": "",
+        "ftf": "",
+        "bandLow": "2000",
+        "bandHigh": "4000",
+        "findings": true,
+        "threshold": "3",
+        "shaftMin": "2.8",
+        "decimals": "3",
+        "wires": [
+            [
+                "b2d1a90000000004"
+            ]
+        ],
+        "x": 560,
+        "y": 100
+    },
+    {
+        "id": "b2d1a90000000004",
+        "type": "debug",
+        "z": "b2d1a90000000000",
+        "name": "diagnosis",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "wires": [],
+        "x": 780,
+        "y": 100
+    },
+    {
+        "id": "b2d1a90000000005",
+        "type": "vibration-envelope",
+        "z": "b2d1a90000000000",
+        "name": "",
+        "property": "payload",
+        "output": "payload",
+        "sampleRate": "",
+        "bandLow": "2000",
+        "bandHigh": "4000",
+        "window": "hann",
+        "peaks": "5",
+        "includeSpectrum": false,
+        "maxFrequency": "",
+        "decimals": "2",
+        "wires": [
+            [
+                "b2d1a90000000006"
+            ]
+        ],
+        "x": 560,
+        "y": 160
+    },
+    {
+        "id": "b2d1a90000000006",
+        "type": "debug",
+        "z": "b2d1a90000000000",
+        "name": "envelope peaks",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "complete": "payload.peaks",
+        "targetType": "msg",
+        "wires": [],
+        "x": 790,
+        "y": 160
+    }
+]
