@@ -1,8 +1,12 @@
 <script type="text/javascript">
     (function () {
         function boundaryValidator(v) {
-            const custom = this.preset === 'custom' || this.custom === true;
+            const custom = this.preset === 'custom' || (this.preset !== 'baseline' && this.custom === true);
             return !custom || (v !== '' && Number(v) >= 0);
+        }
+
+        function ratioValidator(v) {
+            return this.preset !== 'baseline' || v === '' || Number(v) > 0;
         }
 
         RED.nodes.registerType('vibration-zone', {
@@ -19,6 +23,10 @@
                 ab: { value: '', validate: boundaryValidator },
                 bc: { value: '', validate: boundaryValidator },
                 cd: { value: '', validate: boundaryValidator },
+                baseline: { value: '', validate: function (v) { return this.preset !== 'baseline' || v === '' || Number(v) > 0; } },
+                rab: { value: '1.25', validate: ratioValidator },
+                rbc: { value: '1.5', validate: ratioValidator },
+                rcd: { value: '2', validate: ratioValidator },
                 onlyOnChange: { value: false }
             },
             inputs: 1,
@@ -54,13 +62,19 @@
                 function refresh() {
                     const p = current();
                     const isCustomPreset = $preset.val() === 'custom';
-                    $('.vibration-zone-class-row').toggle(!isCustomPreset);
-                    $('.vibration-zone-override-row').toggle(!isCustomPreset);
-                    $('.vibration-zone-unit-row').toggle(isCustomPreset);
-                    const custom = isCustomPreset || $('#node-input-custom').is(':checked');
+                    const isBaseline = $preset.val() === 'baseline';
+                    $('.vibration-zone-class-row').toggle(!isCustomPreset && !isBaseline);
+                    $('.vibration-zone-override-row').toggle(!isCustomPreset && !isBaseline);
+                    $('.vibration-zone-unit-row').toggle(isCustomPreset || isBaseline);
+                    const custom = isCustomPreset || (!isBaseline && $('#node-input-custom').is(':checked'));
                     $('.vibration-zone-custom-row').toggle(custom);
+                    $('.vibration-zone-baseline-row').toggle(isBaseline);
 
                     $note.empty();
+                    if (isBaseline) {
+                        $('<div>').text('Boundaries are the baseline times each ratio. Leave the baseline empty to take it from msg.baseline. ' +
+                            'The default ratios are starting points, not values from a standard.').appendTo($note);
+                    }
                     if (p) {
                         const tag = p.status === 'withdrawn' ? 'Withdrawn' : (p.status === 'draft' ? 'Draft / not bundled' : 'Current');
                         $('<div>').append($('<b>').text(tag + ': ')).append(document.createTextNode(p.note || '')).appendTo($note);
@@ -90,6 +104,7 @@
                         $('<option>').val(p.id).text(p.label + suffix).appendTo($preset);
                     });
                     $('<option>').val('custom').text('Custom').appendTo($preset);
+                    $('<option>').val('baseline').text('Baseline-relative').appendTo($preset);
                     $preset.val(node.preset);
                     fillClasses();
                     refresh();
@@ -142,6 +157,17 @@
         C/D <input type="text" id="node-input-cd" style="width:60px;">
         <span class="vibration-zone-unit-label"></span>
     </div>
+    <div class="form-row vibration-zone-baseline-row">
+        <label for="node-input-baseline">Baseline</label>
+        <input type="text" id="node-input-baseline" placeholder="msg.baseline" style="width:120px;">
+        <span class="vibration-zone-unit-label"></span>
+    </div>
+    <div class="form-row vibration-zone-baseline-row">
+        <label>Ratios</label>
+        A/B <input type="text" id="node-input-rab" style="width:50px;">
+        B/C <input type="text" id="node-input-rbc" style="width:50px;">
+        C/D <input type="text" id="node-input-rcd" style="width:50px;"> x baseline
+    </div>
     <div class="form-row">
         <label>&nbsp;</label>
         <input type="checkbox" id="node-input-onlyOnChange" style="width:auto; margin:0 6px 0 0;">
@@ -162,6 +188,8 @@
             <code>payload.velocityRms</code> after a <i>features</i> node).</dd>
         <dt class="optional">boundaries <span class="property-type">number[3]</span></dt>
         <dd>Overrides the configured boundaries for this message: <code>[A/B, B/C, C/D]</code>.</dd>
+        <dt class="optional">baseline <span class="property-type">number</span></dt>
+        <dd>Baseline-relative mode only: the baseline value for this message, overriding the node setting.</dd>
     </dl>
     <h3>Outputs</h3>
     <dl class="message-properties">
@@ -175,5 +203,14 @@
        including withdrawn editions that some sites still specify. They are provided as recommendations
        only, are not taken from the standards' texts, and have not been verified against them. Check them
        against your own copy of the document or your site's alarm policy, or enter custom boundaries.</p>
+    <h3>Baseline-relative</h3>
+    <p>For machines not covered by the standards, choose <i>Baseline-relative</i>: the boundaries are the
+       machine's own baseline (for example its velocity RMS when known to be healthy) times three ratios
+       A/B, B/C and C/D. With a baseline of 2 mm/s and the default ratios 1.25, 1.5 and 2 the boundaries are
+       2.5, 3 and 4 mm/s, so the node warns (zone C) at 1.5x and alarms (zone D) at 2x the baseline. The default
+       ratios are starting points, not values from a standard: set them to your site's policy. Leave the
+       baseline empty to send it with each message as <code>msg.baseline</code>; <code>source</code> then reports
+       <code>type: "baseline"</code>, the baseline, the ratios and whether the baseline came from the node
+       or the message.</p>
     <p>A value exactly on a boundary falls into the higher zone.</p>
 </script>
