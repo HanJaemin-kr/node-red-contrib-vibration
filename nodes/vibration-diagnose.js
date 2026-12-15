@@ -3,7 +3,7 @@
 const { analyze } = require('../lib/diagnose');
 const { faultOrders } = require('../lib/bearing');
 const { DEFAULT_BAND } = require('../lib/envelope');
-const { toSamples, resolveSampleRate, num, round, roundDeep } = require('../lib/input');
+const { MAX_SAMPLES, toSamples, resolveSampleRate, num, round, roundDeep } = require('../lib/input');
 
 /** Bearing object from node settings, or null when mode is 'none'. */
 function bearingFromConfig(config) {
@@ -38,6 +38,7 @@ module.exports = function (RED) {
     function VibrationDiagnoseNode(config) {
         RED.nodes.createNode(this, config);
         const node = this;
+        const maxLength = RED.settings && typeof RED.settings.vibrationMaxSamples === 'number' ? RED.settings.vibrationMaxSamples : MAX_SAMPLES;
         const property = config.property || 'payload';
         const output = config.output || 'payload';
         const decimals = num(config.decimals, null);
@@ -62,23 +63,27 @@ module.exports = function (RED) {
         node.on('input', function (msg, send, done) {
             if (configError) { done(configError); return; }
             try {
-                const samples = toSamples(RED.util.getMessageProperty(msg, property));
+                const samples = toSamples(RED.util.getMessageProperty(msg, property), { maxLength });
                 const sr = resolveSampleRate(msg, config.sampleRate);
                 const runOpts = Object.assign({}, opts, {
                     rpm: msg.rpm,
+                    band: Array.isArray(msg.band) ? msg.band : opts.band,
                     bearing: msg.bearing != null ? msg.bearing : opts.bearing
                 });
                 const result = roundDeep(analyze(samples, sr, runOpts), decimals);
                 RED.util.setMessageProperty(msg, output, result, true);
 
                 const rpmText = round(result.speed.rpm, 0) + ' rpm';
+                const warnCount = result.warnings ? result.warnings.length : 0;
+                const warnText = warnCount ? ' · ' + warnCount + (warnCount === 1 ? ' warning' : ' warnings') : '';
+                const shape = warnCount ? 'ring' : 'dot';
                 if (!result.findings) {
-                    node.status({ fill: 'grey', shape: 'ring', text: rpmText });
+                    node.status({ fill: 'grey', shape: 'ring', text: rpmText + warnText });
                 } else if (result.findings.length === 0) {
-                    node.status({ fill: 'green', shape: 'dot', text: 'OK · ' + rpmText });
+                    node.status({ fill: 'green', shape, text: 'OK · ' + rpmText + warnText });
                 } else {
                     const worst = result.findings[0];
-                    node.status({ fill: SEVERITY_FILL[worst.confidence], shape: 'dot', text: worst.fault + ' (' + worst.confidence + ') · ' + rpmText });
+                    node.status({ fill: SEVERITY_FILL[worst.confidence], shape, text: worst.fault + ' (' + worst.confidence + ') · ' + rpmText + warnText });
                 }
                 send(msg);
                 done();

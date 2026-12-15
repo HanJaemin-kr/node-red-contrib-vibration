@@ -4,7 +4,7 @@ const should = require('should');
 const { features } = require('../../lib/stats');
 const fft = require('../../lib/fft');
 const zones = require('../../lib/zones');
-const { toSamples, resolveSampleRate, roundDeep, num } = require('../../lib/input');
+const { toSamples, resolveSampleRate, roundDeep, num, MAX_SAMPLES } = require('../../lib/input');
 
 function sine({ amp = 1, freq, fs, n, offset = 0 }) {
     return Array.from({ length: n }, (_, i) => offset + amp * Math.sin((2 * Math.PI * freq * i) / fs));
@@ -151,6 +151,14 @@ describe('lib/input', function () {
         toSamples([1, 2]).should.eql([1, 2]);
         toSamples(new Float32Array([1, 2])).should.eql([1, 2]);
         toSamples(['1.5', 2]).should.eql([1.5, 2]);
+    });
+
+    it('limits the input length before converting', function () {
+        MAX_SAMPLES.should.equal(1048576);
+        (() => toSamples(new Float64Array(MAX_SAMPLES + 1))).should.throw(/limit is 1048576/);
+        toSamples(new Float64Array(MAX_SAMPLES)).length.should.equal(MAX_SAMPLES);
+        (() => toSamples([1, 2, 3], { maxLength: 2 })).should.throw(/input has 3 samples; the limit is 2.*vibrationMaxSamples/);
+        toSamples([1, 2], { maxLength: 2 }).should.eql([1, 2]);
     });
 
     it('rejects bad input', function () {

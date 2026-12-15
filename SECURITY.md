@@ -19,4 +19,5 @@ changelog unless you prefer otherwise.
 
 This package only does numerical processing of messages inside Node-RED (no network access, no file access,
 no shell execution). The most relevant issues are crashes or unbounded resource use triggered by crafted
-input messages (for example very large sample arrays) and vulnerable dependencies.
+input messages (for example very large sample arrays) and vulnerable dependencies. Inputs are limited
+to 1,048,576 samples by default; the limit is configurable with `vibrationMaxSamples` in settings.js.

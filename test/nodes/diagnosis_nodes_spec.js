@@ -188,6 +188,46 @@ describe('diagnosis nodes', function () {
             String(err).should.match(/geometry/);
         });
 
+        it('accepts msg.band', async function () {
+            await helper.load(diagnoseNode, flow({}));
+            const p = nextMessage(helper.getNode('out'));
+            helper.getNode('n1').receive({ payload: outerRaceSignal(), band: [2000, 4000] });
+            const msg = await p;
+            msg.payload.envelope.band.should.eql([2000, 4000]);
+            const p2 = nextMessage(helper.getNode('out'));
+            helper.getNode('n1').receive({ payload: outerRaceSignal(), band: [1000, 3000] });
+            (await p2).payload.envelope.band.should.eql([1000, 3000]);
+        });
+
+        it('shows a ring status with a warning count', async function () {
+            await helper.load(diagnoseNode, flow({}));
+            const n1 = helper.getNode('n1');
+            const statuses = [];
+            const orig = n1.status;
+            n1.status = function (s) { statuses.push(s); return orig.apply(this, arguments); };
+            const p = nextMessage(helper.getNode('out'));
+            n1.receive({ payload: sig.noise(16384, 0.02, 15) });
+            const msg = await p;
+            msg.payload.warnings.length.should.equal(1);
+            const last = statuses[statuses.length - 1];
+            last.shape.should.equal('ring');
+            last.text.should.match(/ · 1 warning$/);
+        });
+
+        it('limits the input length with the vibrationMaxSamples setting', async function () {
+            helper.settings({ vibrationMaxSamples: 1000 });
+            try {
+                await helper.load(diagnoseNode, flow({}));
+                const n1 = helper.getNode('n1');
+                const p = nextError(n1);
+                n1.receive({ payload: new Array(2000).fill(0.1) });
+                const { err } = await p;
+                String(err).should.match(/limit is 1000/);
+            } finally {
+                helper.settings({});
+            }
+        });
+
         it('rejects an invalid msg.bearing', async function () {
             await helper.load(diagnoseNode, flow({}));
             const n1 = helper.getNode('n1');

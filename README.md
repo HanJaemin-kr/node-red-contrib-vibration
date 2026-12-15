@@ -107,6 +107,14 @@ Fault-cause indicators from an acceleration waveform, in one node:
 > against known-good and known-faulty machines; the envelope band must contain a resonance excited by
 > the impacts. BSF uses the 1x ball spin convention; some catalogues list twice that value.
 
+### Input length limit
+
+Nodes reject inputs longer than 1,048,576 samples. Raise or lower the limit in Node-RED's `settings.js`:
+
+```js
+vibrationMaxSamples: 2097152,
+```
+
 ## Example
 
 Import **Menu → Import → Examples → node-red-contrib-vibration**:

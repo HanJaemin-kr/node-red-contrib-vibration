@@ -42,6 +42,6 @@ describe('lib/envelope', function () {
         (() => resolveBand([2000, 500], 8000)).should.throw(/lower than/);
         (() => resolveBand([-1, 500], 8000)).should.throw(/non-negative/);
         (() => resolveBand([500], 8000)).should.throw(/\[low, high\]/);
-        (() => resolveBand([5000, 9000], 8000)).should.throw(/lower than/);
+        (() => resolveBand([5000, 9000], 8000)).should.throw(/at or above Nyquist/);
     });
 });

@@ -106,6 +106,14 @@ Hann, Hamming, Blackman, rectangular 윈도우를 적용한 단측(single-sided)
 > 데이터로 현장에 맞게 조정하세요. 엔벨로프 대역은 충격이 가진하는 공진을 포함해야 합니다. BSF는 볼
 > 자전 주파수 1배 기준이며, 카탈로그에 따라 2배 값을 싣기도 합니다.
 
+### 입력 길이 상한
+
+노드는 1,048,576 샘플을 넘는 입력을 거부합니다. Node-RED의 `settings.js`에서 상한을 바꿀 수 있습니다.
+
+```js
+vibrationMaxSamples: 2097152,
+```
+
 ## 예제
 
 **메뉴 → Import → Examples → node-red-contrib-vibration** 에서 가져오세요.

@@ -2,12 +2,13 @@
 
 const { features } = require('../lib/stats');
 const { velocityRmsFromAcceleration } = require('../lib/fft');
-const { toSamples, resolveSampleRate, round } = require('../lib/input');
+const { MAX_SAMPLES, toSamples, resolveSampleRate, round } = require('../lib/input');
 
 module.exports = function (RED) {
     function VibrationFeaturesNode(config) {
         RED.nodes.createNode(this, config);
         const node = this;
+        const maxLength = RED.settings && typeof RED.settings.vibrationMaxSamples === 'number' ? RED.settings.vibrationMaxSamples : MAX_SAMPLES;
         const property = config.property || 'payload';
         const output = config.output || 'payload';
         const removeDc = config.removeDc !== false;
@@ -19,7 +20,7 @@ module.exports = function (RED) {
 
         node.on('input', function (msg, send, done) {
             try {
-                const samples = toSamples(RED.util.getMessageProperty(msg, property));
+                const samples = toSamples(RED.util.getMessageProperty(msg, property), { maxLength });
                 const result = features(samples, { removeDc });
                 if (velocity) {
                     const sr = resolveSampleRate(msg, config.sampleRate);
