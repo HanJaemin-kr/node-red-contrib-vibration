@@ -1,0 +1,93 @@
+'use strict';
+
+require('should');
+const { faultOrders } = require('../../lib/bearing');
+const { analyze } = require('../../lib/diagnose');
+const sig = require('../signals');
+
+// SKF 6205 deep-groove ball bearing (CWRU drive end).
+const BEARING_6205 = { balls: 9, ballDiameter: 7.94, pitchDiameter: 39.04, contactAngle: 0 };
+
+function shouldBeNull(v) { (v === null).should.be.true(); }
+
+
+describe('lib/diagnose analyze', function () {
+    const fs = 16384, n = 16384;
+    const rpm = 1500, shaftHz = 25;
+    const orders = faultOrders(BEARING_6205);
+
+    function run(x, extra) {
+        return analyze(x, fs, Object.assign({ unit: 'g', nominalRpm: rpm, bearing: BEARING_6205, band: [2000, 4000] }, extra));
+    }
+
+    it('detects an outer-race defect', function () {
+        const x = sig.add(
+            sig.tone(n, fs, shaftHz, sig.accelForVelocity(1, shaftHz)),
+            sig.impacts(n, fs, { faultHz: orders.BPFO * shaftHz, amp: 0.5 }),
+            sig.noise(n, 0.02, 11)
+        );
+        const r = run(x);
+        r.speed.source.should.equal('estimated');
+        r.speed.rpm.should.be.approximately(1500, 6);
+        r.bearing.BPFO.harmonics.should.be.aboveOrEqual(3);
+        r.findings[0].should.containDeep({ fault: 'outer-race', confidence: 'high' });
+        r.findings.map(f => f.fault).should.not.containEql('inner-race');
+    });
+
+    it('detects an inner-race defect with 1X sidebands', function () {
+        const x = sig.add(
+            sig.tone(n, fs, shaftHz, sig.accelForVelocity(1, shaftHz)),
+            sig.impacts(n, fs, { faultHz: orders.BPFI * shaftHz, amp: 0.5, modHz: shaftHz, modDepth: 0.8 }),
+            sig.noise(n, 0.02, 12)
+        );
+        const r = run(x);
+        r.findings.map(f => f.fault).should.containEql('inner-race');
+        r.findings.find(f => f.fault === 'inner-race').confidence.should.equal('high');
+    });
+
+    it('flags unbalance when 1X dominates', function () {
+        const x = sig.add(sig.tone(n, fs, shaftHz, sig.accelForVelocity(6, shaftHz)), sig.noise(n, 0.002, 13));
+        const r = run(x);
+        r.shaft.x1.should.be.approximately(6, 0.3);
+        r.findings.should.eql([r.findings.find(f => f.fault === 'unbalance')]);
+        r.findings[0].confidence.should.equal('medium');
+    });
+
+    it('flags misalignment when 2X is strong', function () {
+        const x = sig.add(
+            sig.tone(n, fs, shaftHz, sig.accelForVelocity(3, shaftHz)),
+            sig.tone(n, fs, 2 * shaftHz, sig.accelForVelocity(5, 2 * shaftHz)),
+            sig.noise(n, 0.002, 14)
+        );
+        const r = run(x);
+        r.findings[0].should.containDeep({ fault: 'misalignment', confidence: 'high' });
+    });
+
+    it('reports nothing for noise and falls back to nominal speed', function () {
+        const r = run(sig.noise(n, 0.02, 15));
+        r.findings.should.eql([]);
+        r.speed.should.eql({ hz: 25, rpm: 1500, source: 'nominal' });
+        r.warnings.should.containEql('no 1X peak found near nominal speed; using nominal');
+    });
+
+    it('uses msg rpm and omits bearing and findings when asked', function () {
+        const r = analyze(sig.noise(n, 0.02, 16), fs, { rpm: 1200, findings: false, band: [2000, 4000] });
+        r.speed.should.eql({ hz: 20, rpm: 1200, source: 'msg' });
+        r.should.not.have.property('bearing');
+        r.should.not.have.property('findings');
+        r.envelope.peaks.length.should.equal(5);
+        r.envelope.peaks[0].order.should.be.approximately(r.envelope.peaks[0].frequency / 20, 1e-9);
+    });
+
+    it('marks unresolvable bearing frequencies', function () {
+        // 1024 samples at 16384 Hz -> 16 Hz bins; FTF ~10 Hz cannot be resolved
+        const r = analyze(sig.noise(1024, 0.02, 17), fs, { rpm: rpm, bearing: BEARING_6205, band: [2000, 4000] });
+        shouldBeNull(r.bearing.FTF);
+        r.warnings.some(w => /FTF .* cannot be resolved/.test(w)).should.be.true();
+    });
+
+    it('requires a speed', function () {
+        (() => analyze(sig.noise(n, 0.02, 18), fs, {})).should.throw(/shaft speed unknown/);
+        (() => analyze(sig.noise(n, 0.02, 18), fs, { rpm: -5 })).should.throw(/rpm/);
+    });
+});

@@ -4,7 +4,7 @@ const should = require('should');
 const { features } = require('../../lib/stats');
 const fft = require('../../lib/fft');
 const zones = require('../../lib/zones');
-const { toSamples, resolveSampleRate } = require('../../lib/input');
+const { toSamples, resolveSampleRate, roundDeep } = require('../../lib/input');
 
 function sine({ amp = 1, freq, fs, n, offset = 0 }) {
     return Array.from({ length: n }, (_, i) => offset + amp * Math.sin((2 * Math.PI * freq * i) / fs));
@@ -134,6 +134,12 @@ describe('lib/zones', function () {
 });
 
 describe('lib/input', function () {
+    it('rounds numbers deep inside objects and arrays', function () {
+        roundDeep({ a: 1.23456, b: [2.34567, { c: 3.45678 }], d: 'x', e: null }, 2)
+            .should.eql({ a: 1.23, b: [2.35, { c: 3.46 }], d: 'x', e: null });
+        roundDeep({ a: 1.23456 }, null).should.eql({ a: 1.23456 });
+    });
+
     it('accepts arrays, typed arrays and numeric strings', function () {
         toSamples([1, 2]).should.eql([1, 2]);
         toSamples(new Float32Array([1, 2])).should.eql([1, 2]);
