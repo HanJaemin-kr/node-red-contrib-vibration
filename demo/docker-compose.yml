@@ -1,0 +1,47 @@
+# Demo: Node-RED (this checkout) -> InfluxDB 2 -> Grafana with the dashboard from ../grafana.
+# For local use only: the tokens and passwords below are public demo values.
+name: vibration-demo
+
+services:
+  influxdb:
+    image: influxdb:2
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: demo-password-change-me
+      DOCKER_INFLUXDB_INIT_ORG: demo-org
+      DOCKER_INFLUXDB_INIT_BUCKET: vibration
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: demo-token-change-me
+    ports:
+      - "127.0.0.1:${INFLUXDB_PORT:-8086}:8086"
+    healthcheck:
+      test: ["CMD", "influx", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  nodered:
+    build:
+      context: ..
+      dockerfile: demo/nodered/Dockerfile
+    depends_on:
+      influxdb:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${NODERED_PORT:-1880}:1880"
+
+  grafana:
+    image: grafana/grafana-oss:latest
+    depends_on:
+      influxdb:
+        condition: service_healthy
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: demo-password-change-me
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/vibration-dashboard.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../grafana/vibration-dashboard.json:/var/lib/grafana/dashboards/vibration-dashboard.json:ro
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"

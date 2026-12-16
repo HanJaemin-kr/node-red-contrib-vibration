@@ -1,7 +1,7 @@
 [![npm version](https://img.shields.io/npm/v/node-red-contrib-vibration.svg)](https://www.npmjs.com/package/node-red-contrib-vibration)
 [![CI](https://github.com/HanJaemin-kr/node-red-contrib-vibration/actions/workflows/test.yml/badge.svg)](https://github.com/HanJaemin-kr/node-red-contrib-vibration/actions/workflows/test.yml)
 
-[English](README.md) | 한국어
+[English](README.md) | 한국어 | [日本語](README.ja.md)
 
 # node-red-contrib-vibration
 
@@ -19,6 +19,11 @@
           ↘ [fft] → 스펙트럼 피크
           ↘ [diagnose] → 베어링 / 불평형 / 정렬불량 판정
 ```
+
+## 체험하기
+
+Docker가 있으면 `cd demo && docker compose up --build` 한 줄로 Node-RED, InfluxDB, Grafana가 시뮬레이션 펌프와 대시보드까지
+올라간 채로 시작됩니다(http://localhost:3000). 자세한 내용은 [demo/](demo/README.md)를 보세요.
 
 ## 설치
 

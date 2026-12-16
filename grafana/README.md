@@ -16,6 +16,10 @@ A dashboard for the **flat output** of the `features` and `diagnose` nodes, stor
 The boundary lines on the first panel are an example for one machine class. Change the thresholds of that panel
 to match your machine and your copy of the standard.
 
+## Try it with Docker
+
+`docker compose up` in [demo/](../demo/README.md) starts Node-RED, InfluxDB and Grafana with this dashboard already loaded.
+
 ## Set up
 
 1. Install [node-red-contrib-influxdb](https://flows.nodered.org/node/node-red-contrib-influxdb) in Node-RED.
@@ -26,7 +30,7 @@ to match your machine and your copy of the standard.
    both `influxdb out` nodes. Deploy.
 4. In Grafana, add an **InfluxDB** data source with query language **Flux**, your organisation, default bucket and a
    token with read access.
-5. Import `vibration-dashboard.json` (Dashboards → New → Import) and pick that data source.
+5. Import `vibration-dashboard.json` (Dashboards → New → Import). Choose the InfluxDB data source in the **Data source** variable at the top.
 6. Set the **Bucket** variable if it is not `vibration`. **Machine (topic)** lists the `topic` tag values, which come
    from `msg.topic` in Node-RED.
 
