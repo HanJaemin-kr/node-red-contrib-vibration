@@ -95,6 +95,64 @@ describe('lib/fft', function () {
         (() => fft.bandRms([1, 2, 3], 100, { fmin: 40, fmax: 10 })).should.throw(/fmin/);
         (() => fft.velocityRmsFromAcceleration([1, 2], 100, { unit: 'mph' })).should.throw(/unit/);
     });
+
+    it('computes the RMS of each band from one spectrum', function () {
+        const fs = 4096, n = 4096;
+        const a = sine({ amp: 2, freq: 100, fs, n });
+        const b = sine({ amp: 1, freq: 1000, fs, n });
+        const bands = fft.bandsRms(a.map((v, i) => v + b[i]), fs, [
+            { name: 'low', fromHz: 50, toHz: 200 },
+            { name: 'high', fromHz: 500, toHz: 1500 },
+            { name: 'all', fromHz: 0, toHz: 2048 },
+            { name: 'empty', fromHz: 300, toHz: 400 }
+        ]);
+        bands.map(x => x.name).should.eql(['low', 'high', 'all', 'empty']);
+        bands[0].should.containEql({ fromHz: 50, toHz: 200 });
+        bands[0].rms.should.be.approximately(Math.SQRT2, 1e-9);
+        bands[1].rms.should.be.approximately(1 / Math.SQRT2, 1e-9);
+        bands[2].rms.should.be.approximately(Math.sqrt(2 + 0.5), 1e-9);
+        bands[3].rms.should.be.approximately(0, 1e-9);
+    });
+
+    it('matches bandRms and cuts bands at Nyquist', function () {
+        const fs = 1000, n = 1000;
+        const x = sine({ amp: 1, freq: 120, fs, n }).map((v, i) => v + 0.3 * Math.sin(i));
+        const [band, above, past] = fft.bandsRms(x, fs, [
+            { fromHz: 100, toHz: 300 },
+            { fromHz: 600, toHz: 900 },
+            { fromHz: 100, toHz: 5000 }
+        ]);
+        band.name.should.equal('band1');
+        band.rms.should.be.approximately(fft.bandRms(x, fs, { fmin: 100, fmax: 300 }), 1e-12);
+        above.rms.should.equal(0);
+        past.rms.should.be.approximately(fft.bandRms(x, fs, { fmin: 100 }), 1e-12);
+        past.toHz.should.equal(5000);
+    });
+
+    it('converts bands in orders of the running speed', function () {
+        const fs = 4096, n = 4096; // shaft 25 Hz (1500 rpm), 1X amplitude 1, 2X amplitude 0.5
+        const x = sine({ amp: 1, freq: 25, fs, n }).map((v, i) => v + 0.5 * Math.sin((2 * Math.PI * 50 * i) / fs));
+        const [x1, x2] = fft.bandsRms(x, fs, [
+            { name: '1X', fromOrder: 0.5, toOrder: 1.5 },
+            { name: '2X', fromOrder: 1.5, toOrder: 3 }
+        ], { shaftHz: 25 });
+        x1.should.containEql({ name: '1X', fromOrder: 0.5, toOrder: 1.5, fromHz: 12.5, toHz: 37.5 });
+        x1.rms.should.be.approximately(1 / Math.SQRT2, 1e-9);
+        x2.rms.should.be.approximately(0.5 / Math.SQRT2, 1e-9);
+        (() => fft.bandsRms(x, fs, [{ name: '1X', fromOrder: 0.5, toOrder: 1.5 }])).should.throw(/1X.*msg\.rpm/);
+    });
+
+    it('validates bands', function () {
+        should(fft.validateBands([])).be.null();
+        should(fft.validateBands([{ name: 'a', fromHz: 0, toHz: 10 }, { fromOrder: 1, toOrder: 2 }])).be.null();
+        fft.validateBands('x').should.match(/array/);
+        fft.validateBands([null]).should.match(/band 1 must be an object/);
+        fft.validateBands([{ fromHz: 10 }]).should.match(/band 1: fromHz and toHz must be finite/);
+        fft.validateBands([{ fromHz: 0, toHz: 10 }, { fromHz: 20, toHz: 10 }]).should.match(/band 2: fromHz must be lower/);
+        fft.validateBands([{ fromHz: -1, toHz: 10 }]).should.match(/negative/);
+        fft.validateBands([{ fromOrder: 2, toOrder: 1 }]).should.match(/fromOrder must be lower/);
+        (() => fft.bandsRms([1, 2, 3], 100, [{ fromHz: 5, toHz: 1 }])).should.throw(/fromHz must be lower/);
+    });
 });
 
 describe('lib/zones', function () {
@@ -130,6 +188,26 @@ describe('lib/zones', function () {
         zones.getClass('iso20816-3-ed2', 'group2-rigid').should.have.property('boundaries', null);
         zones.getClass('iso10816-3-2009', 'group2-rigid').boundaries.should.eql([1.4, 2.8, 4.5]);
         should(zones.getClass('nope', 'x')).be.null();
+    });
+
+    it('converts a baseline and ratios into boundaries', function () {
+        zones.baselineBoundaries(2, [1.25, 1.5, 2]).should.eql([2.5, 3, 4]);
+        zones.baselineBoundaries(2).should.eql([2.5, 3, 4]);
+        zones.DEFAULT_BASELINE_RATIOS.should.eql([1.25, 1.5, 2]);
+        const b = zones.baselineBoundaries(1.2, [1.5, 2, 3]);
+        zones.classify(1.79, b).should.equal('A');
+        zones.classify(1.8, b).should.equal('B');
+        zones.classify(2.4, b).should.equal('C');
+        zones.classify(3.6, b).should.equal('D');
+    });
+
+    it('rejects bad baselines and ratios', function () {
+        (() => zones.baselineBoundaries(0)).should.throw(/baseline must be a positive/);
+        (() => zones.baselineBoundaries(NaN)).should.throw(/baseline/);
+        (() => zones.baselineBoundaries(1, [1, 2])).should.throw(/three/);
+        (() => zones.baselineBoundaries(1, [2, 1.5, 3])).should.throw(/increasing/);
+        (() => zones.baselineBoundaries(1, [0, 1, 2])).should.throw(/positive/);
+        should(zones.validateBaseline(1, [1.5, 2, 3])).be.null();
     });
 });
 

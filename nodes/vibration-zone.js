@@ -15,6 +15,14 @@ module.exports = function (RED) {
         return b;
     }
 
+    function parseRatios(config) {
+        return [config.rab, config.rbc, config.rcd].map((v, i) => (v === '' || v == null ? zones.DEFAULT_BASELINE_RATIOS[i] : Number(v)));
+    }
+
+    function toNumber(v) {
+        return typeof v === 'string' && v.trim() !== '' ? Number(v) : v;
+    }
+
     function VibrationZoneNode(config) {
         RED.nodes.createNode(this, config);
         const node = this;
@@ -22,7 +30,8 @@ module.exports = function (RED) {
         const output = config.output || 'zone';
         const presetId = config.preset || 'iso20816-3-2022';
         const classId = config.machineClass || 'group2-rigid';
-        const useCustom = presetId === 'custom' || config.custom === true;
+        const useBaseline = presetId === 'baseline';
+        const useCustom = !useBaseline && (presetId === 'custom' || config.custom === true);
         const onlyOnChange = config.onlyOnChange === true;
         const lastZone = new Map();
 
@@ -32,7 +41,21 @@ module.exports = function (RED) {
         let source;
         const preset = zones.getPreset(presetId);
         const cls = zones.getClass(presetId, classId);
-        if (useCustom) {
+        const ratios = useBaseline ? parseRatios(config) : null;
+        // Ratio problems block every message; a missing node baseline only blocks messages without msg.baseline.
+        const ratiosError = useBaseline ? zones.validateBaseline(1, ratios) : null;
+        if (useBaseline) {
+            const baseline = config.baseline === '' || config.baseline == null ? null : Number(config.baseline);
+            if (ratiosError) {
+                configError = ratiosError;
+            } else if (baseline === null) {
+                configError = 'no baseline: set one in the node or send msg.baseline';
+            } else {
+                configError = zones.validateBaseline(baseline, ratios);
+                if (!configError) { configured = zones.baselineBoundaries(baseline, ratios); }
+            }
+            source = { type: 'baseline', baseline, ratios: ratios.slice(), from: 'config' };
+        } else if (useCustom) {
             configured = parseCustom(config);
             configError = zones.validateBoundaries(configured);
             source = {
@@ -50,7 +73,11 @@ module.exports = function (RED) {
         }
         const unit = preset ? preset.unit : (config.unit || 'mm/s');
 
-        if (configError) {
+        const waitingForBaseline = useBaseline && !ratiosError && (config.baseline === '' || config.baseline == null);
+
+        if (waitingForBaseline) {
+            node.status({ fill: 'grey', shape: 'ring', text: 'waiting for msg.baseline' });
+        } else if (configError) {
             node.status({ fill: 'red', shape: 'ring', text: configError });
         } else {
             node.status({});
@@ -68,6 +95,13 @@ module.exports = function (RED) {
                     if (err) { throw new RangeError('msg.boundaries: ' + err); }
                     boundaries = msg.boundaries.slice();
                     src = { type: 'msg' };
+                } else if (useBaseline && msg.baseline !== undefined) {
+                    if (ratiosError) { throw new RangeError(ratiosError); }
+                    const baseline = toNumber(msg.baseline);
+                    const err = zones.validateBaseline(baseline, ratios);
+                    if (err) { throw new RangeError('msg.baseline: ' + err); }
+                    boundaries = zones.baselineBoundaries(baseline, ratios);
+                    src = { type: 'baseline', baseline, ratios: ratios.slice(), from: 'msg' };
                 } else if (configError) {
                     throw new Error(configError);
                 }
