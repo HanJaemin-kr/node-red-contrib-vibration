@@ -51,8 +51,16 @@ describe('lib/velocity', function () {
         r.rms.should.be.approximately(V, 1e-9);
     });
 
+    it('differentiates in fft.bandRms', function () {
+        // a 64 Hz tone of amplitude 1 has a derivative of amplitude 2 pi 64
+        fft.bandRms(tone(n, fs, 64, 1), fs, { fmin: 20, fmax: 800, differentiate: true })
+            .should.be.approximately((2 * Math.PI * 64) / Math.SQRT2, 1e-9);
+        (() => fft.bandRms(tone(n, fs, 64, 1), fs, { integrate: true, differentiate: true })).should.throw(/cannot both/);
+    });
+
     it('rejects bad input', function () {
         (() => velocityRms([1, 2, 3], 100, { unit: 'mph' })).should.throw(/unit must be one of/);
+        (() => velocityRms([1, 2, 3], 100, { unit: 'toString' })).should.throw(/unit must be one of/);
         (() => velocityRms([1], 100, { unit: 'g' })).should.throw(/at least 2/);
         (() => velocityRms([1, 2, 3, 4], 20, { unit: 'g' })).should.throw(/Nyquist/);
         (() => velocityRms([1, 2, 3, 4], 0)).should.throw(/sampleRate/);
