@@ -1,7 +1,7 @@
 'use strict';
 
 const { features } = require('../lib/stats');
-const { velocityRmsFromAcceleration } = require('../lib/fft');
+const { resolveVelocityBand, velocityRmsFromAcceleration } = require('../lib/fft');
 const { flatFeatures, setTags, resolveFormat } = require('../lib/format');
 const { resolveMaxSamples, toSamples, resolveSampleRate, round } = require('../lib/input');
 
@@ -24,17 +24,24 @@ module.exports = function (RED) {
             try {
                 const samples = toSamples(RED.util.getMessageProperty(msg, property), { maxLength });
                 const result = features(samples, { removeDc });
+                let warnings = [];
                 if (velocity) {
                     const sr = resolveSampleRate(msg, config.sampleRate);
-                    result.velocityRms = velocityRmsFromAcceleration(samples, sr, { unit: accelUnit, fmin, fmax });
-                    result.velocityBand = [fmin, fmax];
+                    const { band, warnings: bandWarnings } = resolveVelocityBand(fmin, fmax, sr);
+                    result.velocityRms = velocityRmsFromAcceleration(samples, sr, { unit: accelUnit, fmin: band[0], fmax: band[1] });
+                    result.velocityBand = band;
+                    warnings = bandWarnings;
                 }
                 if (decimals != null) {
                     for (const k of Object.keys(result)) { result[k] = round(result[k], decimals); }
                 }
+                if (warnings.length) { result.warnings = warnings; }
                 RED.util.setMessageProperty(msg, output, format === 'flat' ? flatFeatures(result) : result, true);
                 if (format === 'flat') { setTags(msg); }
-                node.status({ fill: 'green', shape: 'dot', text: 'rms ' + round(result.rms, 4) + (velocity ? ' | v ' + round(result.velocityRms, 2) + ' mm/s' : '') });
+                const text = 'rms ' + round(result.rms, 4) + (velocity ? ' | v ' + round(result.velocityRms, 2) + ' mm/s' : '');
+                node.status(warnings.length
+                    ? { fill: 'yellow', shape: 'ring', text: text + ' · ' + warnings.length + (warnings.length === 1 ? ' warning' : ' warnings') }
+                    : { fill: 'green', shape: 'dot', text });
                 send(msg);
                 done();
             } catch (err) {
