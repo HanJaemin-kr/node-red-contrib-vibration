@@ -56,6 +56,42 @@ describe('vibration nodes', function () {
             msg.payload.velocityBand.should.eql([10, 1000]);
         });
 
+        it('reports the velocity band clamped to Nyquist with a warning', async function () {
+            await helper.load(featuresNode, flow({ velocity: true, accelUnit: 'm/s2', fmin: 10, fmax: 1000 }));
+            const n1 = helper.getNode('n1');
+            const out = helper.getNode('out');
+            const statuses = [];
+            const orig = n1.status;
+            n1.status = function (s) { statuses.push(s); return orig.apply(this, arguments); };
+            const p = nextMessage(out);
+            n1.receive({ payload: sine(1, 64, 1000, 1000), sampleRate: 1000 });
+            const msg = await p;
+            msg.payload.velocityBand.should.eql([10, 500]);
+            msg.payload.warnings.should.eql(['velocity band high 1000 Hz clamped to Nyquist 500 Hz']);
+            const last = statuses[statuses.length - 1];
+            last.fill.should.equal('yellow');
+            last.text.should.match(/1 warning/);
+        });
+
+        it('has no warnings when the band fits below Nyquist', async function () {
+            await helper.load(featuresNode, flow({ velocity: true, accelUnit: 'm/s2', fmin: 10, fmax: 1000 }));
+            const out = helper.getNode('out');
+            const p = nextMessage(out);
+            helper.getNode('n1').receive({ payload: sine(1, 64, 4096, 4096), sampleRate: 4096 });
+            const msg = await p;
+            msg.payload.velocityBand.should.eql([10, 1000]);
+            msg.payload.should.not.have.property('warnings');
+        });
+
+        it('explains a velocity band above Nyquist', async function () {
+            await helper.load(featuresNode, flow({ velocity: true }));
+            const n1 = helper.getNode('n1');
+            const p = nextError(n1);
+            n1.receive({ payload: sine(1, 5, 20, 40), sampleRate: 20 });
+            const { err } = await p;
+            String(err).should.match(/at or above Nyquist 10 Hz.*raise the sample rate/);
+        });
+
         it('reads and writes configurable properties', async function () {
             await helper.load(featuresNode, flow({ property: 'data.wave', output: 'result' }));
             const out = helper.getNode('out');
