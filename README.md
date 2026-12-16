@@ -48,6 +48,17 @@ Single-sided amplitude spectrum with Hann, Hamming, Blackman or rectangular wind
 the window's coherent gain. Reports the largest peaks and, optionally, the full spectrum up to a
 chosen frequency.
 
+Optional **frequency bands** add the RMS of each band to the output as `bands: [{ name, fromHz, toHz, rms }]`,
+in input units. Give a band in Hz, or in orders of the running speed (for example 0.5–1.5x) with the speed in
+`msg.rpm`. `msg.bands` overrides the configured bands per message:
+
+```js
+msg.bands = [
+  { name: '1X', fromOrder: 0.5, toOrder: 1.5 },
+  { name: 'high', fromHz: 1000, toHz: 5000 }
+];
+```
+
 ### zone
 
 Classifies a value (usually velocity RMS) into zone **A, B, C or D**.
@@ -59,10 +70,17 @@ Classifies a value (usually velocity RMS) into zone **A, B, C or D**.
 | ISO 10816-3:2009 | withdrawn | industry-cited |
 | ISO 10816-1:1995 | withdrawn | industry-cited |
 | Custom | — | your own boundaries and unit |
+| Baseline-relative | — | your machine's baseline × ratios |
 
 Withdrawn editions are kept because many sites still write them into their specifications.
 Any preset can be overridden with custom boundaries, and `msg.boundaries` overrides them per message.
 The node can send only when the zone changes, tracked separately per `msg.topic`.
+
+For machines the standards do not cover, **Baseline-relative** mode multiplies the machine's own baseline
+(for example its velocity RMS when known to be healthy) by three ratios for A/B, B/C and C/D. With the
+default ratios 1.25, 1.5 and 2, the node warns (zone C) at 1.5× and alarms (zone D) at 2× the baseline;
+the defaults are starting points, not values from a standard. Set the baseline on the node or send it as
+`msg.baseline`.
 
 > **About the preset values.** They are the boundary values commonly cited in industry literature
 > and instrument manuals for the named documents. They are not taken from the standards' texts, and

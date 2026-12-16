@@ -105,6 +105,49 @@ describe('vibration nodes', function () {
             msg.payload.peaks.map(x => x.frequency).should.eql([100, 200]);
             msg.payload.peaks[0].amplitude.should.be.approximately(1, 1e-9);
             msg.payload.should.not.have.property('frequencies');
+            msg.payload.should.not.have.property('bands');
+        });
+
+        it('outputs the RMS of configured bands, in Hz or orders of msg.rpm', async function () {
+            await helper.load(fftNode, flow({
+                decimals: 6,
+                bands: [
+                    { name: 'low', fromHz: 50, toHz: 150 },
+                    { name: 'high', fromHz: 150, toHz: 400 },
+                    { name: '2X', fromOrder: 1.5, toOrder: 2.5 }
+                ]
+            }));
+            const out = helper.getNode('out');
+            const p = nextMessage(out);
+            const a = sine(1, 100, 1024, 1024), b = sine(0.5, 200, 1024, 1024);
+            helper.getNode('n1').receive({ payload: a.map((v, i) => v + b[i]), rpm: 6000 });
+            const msg = await p;
+            msg.payload.bands.map(x => x.name).should.eql(['low', 'high', '2X']);
+            msg.payload.bands[0].should.eql({ name: 'low', fromHz: 50, toHz: 150, rms: 0.707107 });
+            msg.payload.bands[1].rms.should.equal(0.353553);
+            msg.payload.bands[2].should.eql({ name: '2X', fromOrder: 1.5, toOrder: 2.5, fromHz: 150, toHz: 250, rms: 0.353553 });
+        });
+
+        it('lets msg.bands override the configured bands', async function () {
+            await helper.load(fftNode, flow({ bands: [{ name: 'cfg', fromHz: 1, toHz: 10 }] }));
+            const out = helper.getNode('out');
+            const p = nextMessage(out);
+            helper.getNode('n1').receive({ payload: sine(2, 64, 1024, 1024), bands: [{ name: 'msg', fromHz: 60, toHz: 70 }] });
+            const msg = await p;
+            msg.payload.bands.length.should.equal(1);
+            msg.payload.bands[0].name.should.equal('msg');
+            msg.payload.bands[0].rms.should.be.approximately(Math.SQRT2, 1e-9);
+        });
+
+        it('reports bad bands and order bands without msg.rpm', async function () {
+            await helper.load(fftNode, flow({ bands: [{ name: '1X', fromOrder: 0.5, toOrder: 1.5 }] }));
+            const n1 = helper.getNode('n1');
+            let p = nextError(n1);
+            n1.receive({ payload: sine(1, 50, 1024, 1024) });
+            String((await p).err).should.match(/1X.*msg\.rpm/);
+            p = nextError(n1);
+            n1.receive({ payload: sine(1, 50, 1024, 1024), bands: [{ fromHz: 20, toHz: 10 }] });
+            String((await p).err).should.match(/msg\.bands: band 1: fromHz must be lower than toHz/);
         });
 
         it('includes a truncated spectrum on request', async function () {
@@ -186,6 +229,55 @@ describe('vibration nodes', function () {
             const [m] = await classify({}, [{ payload: 3.0, boundaries: [5, 6, 7] }]);
             m.zone.zone.should.equal('A');
             m.zone.source.type.should.equal('msg');
+        });
+
+        it('classifies against a configured baseline with the default ratios', async function () {
+            const [m] = await classify({ preset: 'baseline', baseline: '2', unit: 'mm/s' }, [{ payload: 3.0 }]);
+            m.zone.zone.should.equal('C');
+            m.zone.boundaries.should.eql([2.5, 3, 4]);
+            m.zone.unit.should.equal('mm/s');
+            m.zone.source.should.eql({ type: 'baseline', baseline: 2, ratios: [1.25, 1.5, 2], from: 'config' });
+        });
+
+        it('takes the baseline from msg.baseline with custom ratios', async function () {
+            const got = await classify({ preset: 'baseline', baseline: '', rab: '1.5', rbc: '2', rcd: '3' }, [
+                { payload: 2.5, baseline: '1' },
+                { payload: 2.5, baseline: 2 }
+            ]);
+            got.map(m => m.zone.zone).should.eql(['C', 'A']);
+            got[0].zone.boundaries.should.eql([1.5, 2, 3]);
+            got[0].zone.source.should.containEql({ type: 'baseline', baseline: 1, from: 'msg' });
+        });
+
+        it('ignores the custom boundaries checkbox in baseline mode', async function () {
+            const [m] = await classify({ preset: 'baseline', baseline: '2', custom: true, ab: '10', bc: '20', cd: '30' }, [{ payload: 3.0 }]);
+            m.zone.zone.should.equal('C');
+            m.zone.source.type.should.equal('baseline');
+        });
+
+        it('ignores msg.baseline outside baseline mode', async function () {
+            const [m] = await classify({}, [{ payload: 3.0, baseline: 100 }]);
+            m.zone.zone.should.equal('C');
+            m.zone.source.type.should.equal('preset');
+        });
+
+        it('reports a missing or bad baseline', async function () {
+            await helper.load(zoneNode, flow({ preset: 'baseline', baseline: '' }));
+            const n1 = helper.getNode('n1');
+            let p = nextError(n1);
+            n1.receive({ payload: 1 });
+            String((await p).err).should.match(/no baseline/);
+            p = nextError(n1);
+            n1.receive({ payload: 1, baseline: -1 });
+            String((await p).err).should.match(/msg\.baseline: baseline must be a positive number/);
+        });
+
+        it('rejects ratios that are not increasing', async function () {
+            await helper.load(zoneNode, flow({ preset: 'baseline', baseline: '2', rab: '2', rbc: '1.5', rcd: '3' }));
+            const n1 = helper.getNode('n1');
+            const p = nextError(n1);
+            n1.receive({ payload: 1, baseline: 2 });
+            String((await p).err).should.match(/ratios must be strictly increasing/);
         });
 
         it('requires custom boundaries for presets without bundled values', async function () {

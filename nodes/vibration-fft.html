@@ -12,7 +12,17 @@
             includeSpectrum: { value: false },
             maxFrequency: { value: '', validate: function (v) { return v === '' || Number(v) > 0; } },
             format: { value: 'object' },
-            decimals: { value: '', validate: function (v) { return v === '' || (Number.isInteger(Number(v)) && Number(v) >= 0); } }
+            decimals: { value: '', validate: function (v) { return v === '' || (Number.isInteger(Number(v)) && Number(v) >= 0); } },
+            bands: {
+                value: [],
+                validate: function (v) {
+                    return v === undefined || (Array.isArray(v) && v.every(function (b) {
+                        const lo = b.fromOrder != null ? b.fromOrder : b.fromHz;
+                        const hi = b.fromOrder != null ? b.toOrder : b.toHz;
+                        return Number.isFinite(lo) && Number.isFinite(hi) && lo >= 0 && lo < hi;
+                    }));
+                }
+            }
         },
         inputs: 1,
         outputs: 1,
@@ -26,6 +36,47 @@
             $('#node-input-includeSpectrum').on('change', toggle);
             $('#node-input-format').on('change', toggle);
             toggle();
+
+            const $bands = $('#node-input-bands-container').css('min-height', '120px').editableList({
+                addItem: function (row, index, data) {
+                    const order = data.fromOrder != null;
+                    const $row = $('<div/>', { style: 'display:flex; gap:4px; align-items:center;' }).appendTo(row);
+                    $('<input/>', { type: 'text', class: 'vibration-band-name', placeholder: 'name', style: 'width:30%;' })
+                        .val(data.name || '').appendTo($row);
+                    $('<input/>', { type: 'text', class: 'vibration-band-from', placeholder: 'from', style: 'width:20%;' })
+                        .val(order ? data.fromOrder : (data.fromHz != null ? data.fromHz : '')).appendTo($row);
+                    $('<input/>', { type: 'text', class: 'vibration-band-to', placeholder: 'to', style: 'width:20%;' })
+                        .val(order ? data.toOrder : (data.toHz != null ? data.toHz : '')).appendTo($row);
+                    $('<select/>', { class: 'vibration-band-unit', style: 'width:25%;' })
+                        .append($('<option/>').val('hz').text('Hz'))
+                        .append($('<option/>').val('order').text('x running speed'))
+                        .val(order ? 'order' : 'hz').appendTo($row);
+                },
+                removable: true,
+                sortable: true
+            });
+            (this.bands || []).forEach(function (b) { $bands.editableList('addItem', b); });
+        },
+        oneditsave: function () {
+            const bands = [];
+            $('#node-input-bands-container').editableList('items').each(function () {
+                const $r = $(this);
+                const name = $r.find('.vibration-band-name').val().trim();
+                const from = $r.find('.vibration-band-from').val().trim();
+                const to = $r.find('.vibration-band-to').val().trim();
+                const lo = from === '' ? NaN : Number(from);
+                const hi = to === '' ? NaN : Number(to);
+                bands.push($r.find('.vibration-band-unit').val() === 'order'
+                    ? { name: name, fromOrder: lo, toOrder: hi }
+                    : { name: name, fromHz: lo, toHz: hi });
+            });
+            this.bands = bands;
+        },
+        oneditresize: function (size) {
+            const rows = $('#dialog-form>div:not(.node-input-bands-container-row)');
+            let height = size.height;
+            rows.each(function () { height -= $(this).outerHeight(true); });
+            $('#node-input-bands-container').editableList('height', Math.max(120, height - 20));
         }
     });
 </script>
@@ -81,6 +132,13 @@
         <label for="node-input-decimals">Decimals</label>
         <input type="text" id="node-input-decimals" placeholder="no rounding" style="width:120px;">
     </div>
+    <div class="form-row">
+        <label><i class="fa fa-sliders"></i> Bands</label>
+        <span>RMS per frequency band (optional)</span>
+    </div>
+    <div class="form-row node-input-bands-container-row">
+        <ol id="node-input-bands-container"></ol>
+    </div>
 </script>
 
 <script type="text/html" data-help-name="vibration-fft">
@@ -91,12 +149,20 @@
         <dd>The waveform samples (the input property is configurable).</dd>
         <dt class="optional">sampleRate <span class="property-type">number</span></dt>
         <dd>Sampling rate in Hz. Overrides the node setting.</dd>
+        <dt class="optional">bands <span class="property-type">array</span></dt>
+        <dd>Overrides the configured bands for this message:
+            <code>[{ name, fromHz, toHz }]</code>, or <code>[{ name, fromOrder, toOrder }]</code> for bands
+            relative to the running speed. An empty array turns band output off.</dd>
+        <dt class="optional">rpm <span class="property-type">number</span></dt>
+        <dd>Running speed in rpm. Required when a band is given in orders (x running speed).</dd>
     </dl>
     <h3>Outputs</h3>
     <dl class="message-properties">
         <dt>payload <span class="property-type">object</span></dt>
         <dd><code>sampleRate, window, nfft, resolution, peaks[{frequency, amplitude}]</code>, plus
-            <code>frequencies</code> and <code>amplitudes</code> arrays when the full spectrum is included.</dd>
+            <code>frequencies</code> and <code>amplitudes</code> arrays when the full spectrum is included,
+            and <code>bands[{name, fromHz, toHz, rms}]</code> when bands are configured (order bands also carry
+            <code>fromOrder</code> and <code>toOrder</code>).</dd>
         <dt>payload <span class="property-type">object</span> · tags</dt>
         <dd>With <i>Flat numbers</i>: a flat object of numbers, <code>sampleRate, nfft, resolution, peak1_freq, peak1_amp, peak2_freq, …</code>. <code>msg.tags</code> gets <code>topic</code> from <code>msg.topic</code> (string, number or boolean) and keeps tags set earlier in the flow. Combine them with a change node (<code>[payload, tags]</code>) for node-red-contrib-influxdb.</dd>
         <dt>payload <span class="property-type">[{x, y}]</span></dt>
@@ -109,4 +175,9 @@
        shows a peak close to 1.</p>
     <p>Use <i>Hann</i> for general analysis; <i>Rectangular</i> only when the record holds a whole number
        of cycles.</p>
+    <p>Band RMS is the root-mean-square of the signal's content between the two edges (inclusive), in input
+       units, computed from the spectrum with Parseval's theorem (rectangular window, mean removed), so a sine
+       of amplitude 1 inside a band gives an RMS close to 0.707. It does not depend on the window setting.
+       Bands may overlap; a band reaching past Nyquist is cut there. A band in orders, for example
+       0.5–1.5 x running speed, is converted to Hz with <code>msg.rpm</code>.</p>
 </script>
