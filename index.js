@@ -7,5 +7,6 @@ module.exports = {
     zones: require('./lib/zones'),
     envelope: require('./lib/envelope'),
     bearing: require('./lib/bearing'),
-    diagnose: require('./lib/diagnose')
+    diagnose: require('./lib/diagnose'),
+    decode: require('./lib/decode')
 };
