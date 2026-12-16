@@ -20,6 +20,11 @@
           ↘ [diagnose] → 베어링 / 불평형 / 정렬불량 판정
 ```
 
+## 체험하기
+
+Docker가 있으면 `cd demo && docker compose up --build` 한 줄로 Node-RED, InfluxDB, Grafana가 시뮬레이션 펌프와 대시보드까지
+올라간 채로 시작됩니다(http://localhost:3000). 자세한 내용은 [demo/](demo/README.md)를 보세요.
+
 ## 설치
 
 Node-RED 팔레트 관리자에서 `node-red-contrib-vibration`을 검색하거나, 다음을 실행합니다.

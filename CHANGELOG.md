@@ -20,6 +20,7 @@ All notable changes to this project are documented here. The format follows
 - `lib/format` for programmatic use.
 - Example flow `store-and-chart`.
 - Grafana dashboard for InfluxDB 2 (`grafana/vibration-dashboard.json`) and example flow `influxdb-grafana`.
+- `demo/`: `docker compose up` starts Node-RED, InfluxDB and Grafana with a simulated pump and the dashboard loaded.
 
 ## [0.3.0] - 2026-12-15
 

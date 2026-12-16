@@ -20,6 +20,11 @@ moves into a worse zone, and point at the likely cause.
                 ↘ [diagnose] → bearing / unbalance / misalignment findings
 ```
 
+## Try it
+
+With Docker, `cd demo && docker compose up --build` starts Node-RED, InfluxDB and Grafana with a simulated pump
+and the dashboard already loaded (open http://localhost:3000). See [demo/](demo/README.md).
+
 ## Install
 
 From the Node-RED palette manager, search for `node-red-contrib-vibration`, or:

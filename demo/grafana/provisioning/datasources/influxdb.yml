@@ -1,0 +1,14 @@
+apiVersion: 1
+datasources:
+  - name: InfluxDB (vibration)
+    uid: influxdb-vibration
+    type: influxdb
+    access: proxy
+    url: http://influxdb:8086
+    isDefault: true
+    jsonData:
+      version: Flux
+      organization: demo-org
+      defaultBucket: vibration
+    secureJsonData:
+      token: demo-token-change-me
