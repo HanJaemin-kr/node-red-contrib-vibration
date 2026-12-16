@@ -1,7 +1,7 @@
 [![npm version](https://img.shields.io/npm/v/node-red-contrib-vibration.svg)](https://www.npmjs.com/package/node-red-contrib-vibration)
 [![CI](https://github.com/HanJaemin-kr/node-red-contrib-vibration/actions/workflows/test.yml/badge.svg)](https://github.com/HanJaemin-kr/node-red-contrib-vibration/actions/workflows/test.yml)
 
-[English](README.md) | 한국어
+[English](README.md) | 한국어 | [日本語](README.ja.md)
 
 # node-red-contrib-vibration
 
