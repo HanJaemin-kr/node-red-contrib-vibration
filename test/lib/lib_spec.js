@@ -88,6 +88,28 @@ describe('lib/fft', function () {
             .should.be.approximately(expected / fft.G, 1e-6);
     });
 
+    it('cuts the velocity band at Nyquist and reports the effective band', function () {
+        fft.resolveVelocityBand(10, 1000, 1000).should.eql({
+            band: [10, 500],
+            warnings: ['velocity band high 1000 Hz clamped to Nyquist 500 Hz']
+        });
+        fft.resolveVelocityBand(null, null, 8192).should.eql({ band: [10, 1000], warnings: [] });
+        // the default band at 1000 Hz sampling gives the same RMS as asking for 10-500 Hz
+        const fs = 1000, n = 1000;
+        const x = sine({ amp: 1, freq: 64, fs, n });
+        fft.velocityRmsFromAcceleration(x, fs, { unit: 'g' })
+            .should.be.approximately(fft.velocityRmsFromAcceleration(x, fs, { unit: 'g', fmin: 10, fmax: 500 }), 1e-12);
+    });
+
+    it('explains a velocity band whose low edge is at or above Nyquist', function () {
+        (() => fft.resolveVelocityBand(10, 1000, 20)).should.throw(/10 Hz is at or above Nyquist 10 Hz/);
+        (() => fft.velocityRmsFromAcceleration([1, 2, 3, 4], 20, { unit: 'g' })).should.throw(/raise the sample rate/);
+        (() => fft.bandRms([1, 2, 3, 4], 20, { fmin: 10 })).should.throw(/Nyquist/);
+        (() => fft.resolveVelocityBand(40, 10, 1000)).should.throw(/lower than fmax/);
+        (() => fft.resolveVelocityBand(-1, 10, 1000)).should.throw(/non-negative/);
+        (() => fft.resolveVelocityBand(10, 1000, 0)).should.throw(/sampleRate/);
+    });
+
     it('validates arguments', function () {
         (() => fft.spectrum([1], 100)).should.throw(/at least 2/);
         (() => fft.spectrum([1, 2], 0)).should.throw(/sampleRate/);
