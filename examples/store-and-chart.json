@@ -1,0 +1,160 @@
+[
+    {
+        "id": "b2e1f10000000000",
+        "type": "tab",
+        "label": "Store and chart",
+        "disabled": false,
+        "info": "Flat output for InfluxDB and a {x, y} series for a Dashboard 2 chart. Connect the change node to an influxdb out node (node-red-contrib-influxdb) and the series to a ui-chart (@flowfuse/node-red-dashboard)."
+    },
+    {
+        "id": "b2e1f10000000001",
+        "type": "inject",
+        "z": "b2e1f10000000000",
+        "name": "every 5 s",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "5",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "1",
+        "topic": "pump-1",
+        "wires": [
+            [
+                "b2e1f10000000002"
+            ]
+        ],
+        "x": 120,
+        "y": 120
+    },
+    {
+        "id": "b2e1f10000000002",
+        "type": "function",
+        "z": "b2e1f10000000000",
+        "name": "simulate accelerometer (g)",
+        "func": "// 1 s of a 50 Hz tone with noise, 8192 samples/s\nconst fs = 8192, n = 8192, x = new Array(n);\nfor (let k = 0; k < n; k++) {\n    x[k] = 0.4 * Math.sin(2 * Math.PI * 50 * k / fs) + 0.05 * (Math.random() - 0.5);\n}\nmsg.payload = x;\nmsg.sampleRate = fs;\nreturn msg;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "wires": [
+            [
+                "b2e1f10000000003",
+                "b2e1f10000000005"
+            ]
+        ],
+        "x": 340,
+        "y": 120
+    },
+    {
+        "id": "b2e1f10000000003",
+        "type": "vibration-features",
+        "z": "b2e1f10000000000",
+        "name": "",
+        "property": "payload",
+        "output": "payload",
+        "removeDc": true,
+        "velocity": true,
+        "sampleRate": "",
+        "accelUnit": "g",
+        "fmin": 10,
+        "fmax": 1000,
+        "format": "flat",
+        "decimals": 4,
+        "wires": [
+            [
+                "b2e1f10000000004"
+            ]
+        ],
+        "x": 620,
+        "y": 80
+    },
+    {
+        "id": "b2e1f10000000004",
+        "type": "change",
+        "z": "b2e1f10000000000",
+        "name": "[fields, tags] for influxdb out",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "[payload, tags]",
+                "tot": "jsonata"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "wires": [
+            [
+                "b2e1f10000000006"
+            ]
+        ],
+        "x": 900,
+        "y": 80
+    },
+    {
+        "id": "b2e1f10000000005",
+        "type": "vibration-fft",
+        "z": "b2e1f10000000000",
+        "name": "",
+        "property": "payload",
+        "output": "payload",
+        "sampleRate": "",
+        "window": "hann",
+        "peaks": 5,
+        "includeSpectrum": false,
+        "maxFrequency": 500,
+        "format": "series",
+        "decimals": 4,
+        "wires": [
+            [
+                "b2e1f10000000007"
+            ]
+        ],
+        "x": 600,
+        "y": 160
+    },
+    {
+        "id": "b2e1f10000000006",
+        "type": "debug",
+        "z": "b2e1f10000000000",
+        "name": "to influxdb out",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1140,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "b2e1f10000000007",
+        "type": "debug",
+        "z": "b2e1f10000000000",
+        "name": "to ui-chart",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 850,
+        "y": 160,
+        "wires": []
+    }
+]

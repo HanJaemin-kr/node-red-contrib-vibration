@@ -2,6 +2,7 @@
 
 const { features } = require('../lib/stats');
 const { velocityRmsFromAcceleration } = require('../lib/fft');
+const { flatFeatures, setTags, resolveFormat } = require('../lib/format');
 const { resolveMaxSamples, toSamples, resolveSampleRate, round } = require('../lib/input');
 
 module.exports = function (RED) {
@@ -16,6 +17,7 @@ module.exports = function (RED) {
         const accelUnit = config.accelUnit || 'g';
         const fmin = config.fmin === '' || config.fmin == null ? 10 : Number(config.fmin);
         const fmax = config.fmax === '' || config.fmax == null ? 1000 : Number(config.fmax);
+        const format = resolveFormat(config.format, ['object', 'flat']);
         const decimals = config.decimals === '' || config.decimals == null ? null : Number(config.decimals);
 
         node.on('input', function (msg, send, done) {
@@ -30,7 +32,8 @@ module.exports = function (RED) {
                 if (decimals != null) {
                     for (const k of Object.keys(result)) { result[k] = round(result[k], decimals); }
                 }
-                RED.util.setMessageProperty(msg, output, result, true);
+                RED.util.setMessageProperty(msg, output, format === 'flat' ? flatFeatures(result) : result, true);
+                if (format === 'flat') { setTags(msg); }
                 node.status({ fill: 'green', shape: 'dot', text: 'rms ' + round(result.rms, 4) + (velocity ? ' | v ' + round(result.velocityRms, 2) + ' mm/s' : '') });
                 send(msg);
                 done();

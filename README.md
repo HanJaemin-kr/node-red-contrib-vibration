@@ -121,11 +121,26 @@ Nodes reject inputs longer than 1,048,576 samples. Raise or lower the limit in N
 vibrationMaxSamples: 2097152,
 ```
 
+### Storing and charting results
+
+features, fft, envelope and diagnose have a **Format** option (default: object, unchanged):
+
+- **Flat numbers** writes `msg.payload` as a flat object of numbers, for example `rms`, `peak1_freq`,
+  `peak1_amp`, `x1`, `BPFO_ratio` and, for diagnose, `level_<fault>` such as `level_outer_race` (0 none, 1 medium, 2 high) and
+  `worstLevel`. `msg.tags` gets `topic` from `msg.topic` (string, number or boolean) and keeps tags set earlier in the flow. For
+  [node-red-contrib-influxdb](https://flows.nodered.org/node/node-red-contrib-influxdb), join them with a change
+  node (`msg.payload` = JSONata `[payload, tags]`) and connect it to an influxdb out node.
+- **Series** (fft and envelope) writes `[{ x: frequency, y: amplitude }]`, limited by the "Up to" frequency,
+  for a Dashboard 2 chart.
+
+Import **store-and-chart** from the examples for a working flow.
+
 ## Example
 
 Import **Menu → Import → Examples → node-red-contrib-vibration**:
 
 - **vibration-monitoring** simulates an accelerometer on a pump and runs it through features, fft and zone.
+- **store-and-chart** runs features with flat output (for InfluxDB) and fft with series output (for a chart).
 - **bearing-diagnosis** simulates a pump with a 6205 bearing, alternating healthy and outer-race
   defect messages, and runs it through diagnose and envelope.
 

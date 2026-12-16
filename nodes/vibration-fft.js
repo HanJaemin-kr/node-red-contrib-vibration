@@ -1,6 +1,7 @@
 'use strict';
 
 const { spectrum, peaks } = require('../lib/fft');
+const { flatSpectrum, setTags, spectrumEnd, spectrumSeries, resolveFormat } = require('../lib/format');
 const { resolveMaxSamples, toSamples, resolveSampleRate, round } = require('../lib/input');
 
 module.exports = function (RED) {
@@ -14,6 +15,7 @@ module.exports = function (RED) {
         const peakCount = config.peaks === '' || config.peaks == null ? 5 : Number(config.peaks);
         const includeSpectrum = config.includeSpectrum === true;
         const maxFrequency = config.maxFrequency === '' || config.maxFrequency == null ? null : Number(config.maxFrequency);
+        const format = resolveFormat(config.format, ['object', 'flat', 'series']);
         const decimals = config.decimals === '' || config.decimals == null ? null : Number(config.decimals);
 
         node.on('input', function (msg, send, done) {
@@ -31,15 +33,18 @@ module.exports = function (RED) {
                     peaks: peaks(spec, peakCount).map(p => ({ frequency: r(p.frequency), amplitude: r(p.amplitude) }))
                 };
                 if (includeSpectrum) {
-                    let end = spec.frequencies.length;
-                    if (maxFrequency != null) {
-                        end = spec.frequencies.findIndex(f => f > maxFrequency);
-                        if (end === -1) { end = spec.frequencies.length; }
-                    }
+                    const end = spectrumEnd(spec, maxFrequency);
                     result.frequencies = spec.frequencies.slice(0, end).map(r);
                     result.amplitudes = spec.amplitudes.slice(0, end).map(r);
                 }
-                RED.util.setMessageProperty(msg, output, result, true);
+                if (format === 'series') {
+                    RED.util.setMessageProperty(msg, output, spectrumSeries(spec, maxFrequency, r), true);
+                } else if (format === 'flat') {
+                    RED.util.setMessageProperty(msg, output, flatSpectrum(result), true);
+                    setTags(msg);
+                } else {
+                    RED.util.setMessageProperty(msg, output, result, true);
+                }
                 const top = result.peaks[0];
                 node.status(top
                     ? { fill: 'green', shape: 'dot', text: 'peak ' + round(top.frequency, 1) + ' Hz' }

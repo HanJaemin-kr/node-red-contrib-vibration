@@ -13,6 +13,7 @@
             peaks: { value: 5, validate: function (v) { return Number.isInteger(Number(v)) && Number(v) >= 0; } },
             includeSpectrum: { value: false },
             maxFrequency: { value: '', validate: function (v) { return v === '' || Number(v) > 0; } },
+            format: { value: 'object' },
             decimals: { value: '', validate: function (v) { return v === '' || (Number.isInteger(Number(v)) && Number(v) >= 0); } }
         },
         inputs: 1,
@@ -23,8 +24,9 @@
         oneditprepare: function () {
             $('#node-input-property').typedInput({ types: ['msg'] });
             $('#node-input-output').typedInput({ types: ['msg'] });
-            function toggle() { $('.vibration-spectrum-row').toggle($('#node-input-includeSpectrum').is(':checked')); }
+            function toggle() { $('.vibration-spectrum-row').toggle($('#node-input-includeSpectrum').is(':checked') || $('#node-input-format').val() === 'series'); }
             $('#node-input-includeSpectrum').on('change', toggle);
+            $('#node-input-format').on('change', toggle);
             toggle();
         }
     });
@@ -75,6 +77,14 @@
         <input type="text" id="node-input-maxFrequency" placeholder="Nyquist" style="width:120px;"> Hz
     </div>
     <div class="form-row">
+        <label for="node-input-format">Format</label>
+        <select id="node-input-format" style="width:240px;">
+            <option value="object">Object (default)</option>
+            <option value="flat">Flat numbers (InfluxDB)</option>
+            <option value="series">Series [{x, y}] (Dashboard 2)</option>
+        </select>
+    </div>
+    <div class="form-row">
         <label for="node-input-decimals">Decimals</label>
         <input type="text" id="node-input-decimals" placeholder="no rounding" style="width:120px;">
     </div>
@@ -99,6 +109,10 @@
         <dd><code>sampleRate, window, nfft, resolution, band, peaks[{frequency, amplitude}]</code>, plus
             <code>frequencies</code> and <code>amplitudes</code> when the full spectrum is included, and
             <code>warnings</code> when the band was clamped to Nyquist.</dd>
+        <dt>payload <span class="property-type">object</span> · tags</dt>
+        <dd>With <i>Flat numbers</i>: a flat object of numbers, <code>sampleRate, nfft, resolution, bandLow, bandHigh, peak1_freq, peak1_amp, …</code>. <code>msg.tags</code> gets <code>topic</code> from <code>msg.topic</code> (string, number or boolean) and keeps tags set earlier in the flow. Combine them with a change node (<code>[payload, tags]</code>) for node-red-contrib-influxdb.</dd>
+        <dt>payload <span class="property-type">[{x, y}]</span></dt>
+        <dd>With <i>Series</i>: one point per bin, <code>x</code> frequency in Hz and <code>y</code> amplitude, up to the "Up to" frequency. Feed it to a Dashboard 2 chart.</dd>
     </dl>
     <h3>Details</h3>
     <p>Inputs longer than 1,048,576 samples are rejected; raise the limit with <code>vibrationMaxSamples</code> in settings.js.</p>

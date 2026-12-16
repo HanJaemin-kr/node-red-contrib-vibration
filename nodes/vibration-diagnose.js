@@ -3,6 +3,7 @@
 const { analyze } = require('../lib/diagnose');
 const { faultOrders } = require('../lib/bearing');
 const { DEFAULT_BAND } = require('../lib/envelope');
+const { flatDiagnosis, setTags, resolveFormat } = require('../lib/format');
 const { resolveMaxSamples, toSamples, resolveSampleRate, num, round, roundDeep } = require('../lib/input');
 
 /** Bearing object from node settings, or null when mode is 'none'. */
@@ -41,6 +42,7 @@ module.exports = function (RED) {
         const maxLength = resolveMaxSamples(RED.settings && RED.settings.vibrationMaxSamples);
         const property = config.property || 'payload';
         const output = config.output || 'payload';
+        const format = resolveFormat(config.format, ['object', 'flat']);
         const decimals = num(config.decimals, null);
         const onlyOnChange = config.onlyOnChange === true;
         const lastFindings = new Map();
@@ -81,7 +83,12 @@ module.exports = function (RED) {
                     lastFindings.set(key, signature);
                     result.changed = changed;
                 }
-                RED.util.setMessageProperty(msg, output, result, true);
+                if (format === 'flat') {
+                    RED.util.setMessageProperty(msg, output, flatDiagnosis(result), true);
+                    setTags(msg);
+                } else {
+                    RED.util.setMessageProperty(msg, output, result, true);
+                }
 
                 const rpmText = round(result.speed.rpm, 0) + ' rpm';
                 const warnCount = result.warnings ? result.warnings.length : 0;

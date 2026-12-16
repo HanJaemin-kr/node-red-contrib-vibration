@@ -120,6 +120,19 @@ Hann, Hamming, Blackman, rectangular 윈도우를 적용한 단측(single-sided)
 vibrationMaxSamples: 2097152,
 ```
 
+### 결과 저장과 차트
+
+features, fft, envelope, diagnose 노드에는 **Format** 옵션이 있습니다(기본값은 기존과 같은 object).
+
+- **Flat numbers**: `msg.payload`를 숫자만 담은 평평한 객체로 내보냅니다. 예: `rms`, `peak1_freq`, `peak1_amp`,
+  `x1`, `BPFO_ratio`. diagnose는 `level_outer_race` 같은 고장별 `level_<fault>`(0 없음, 1 medium, 2 high)와
+  `worstLevel`도 냅니다. `msg.tags`에는 `msg.topic`(문자열·숫자·불리언)이 `topic` 태그로 들어가고, 앞에서 설정한
+  태그는 유지됩니다. [node-red-contrib-influxdb](https://flows.nodered.org/node/node-red-contrib-influxdb)에는
+  change 노드로 `msg.payload`를 JSONata `[payload, tags]`로 만들어 influxdb out 노드에 연결합니다.
+- **Series**(fft, envelope): `[{ x: 주파수, y: 진폭 }]`을 "Up to" 주파수까지 내보냅니다. Dashboard 2 차트용입니다.
+
+예제의 **store-and-chart**를 가져오면 동작하는 플로우를 볼 수 있습니다.
+
 ## 예제
 
 **메뉴 → Import → Examples → node-red-contrib-vibration** 에서 가져오세요.

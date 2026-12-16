@@ -12,6 +12,7 @@
             accelUnit: { value: 'g' },
             fmin: { value: 10, validate: RED.validators.number(true) },
             fmax: { value: 1000, validate: RED.validators.number(true) },
+            format: { value: 'object' },
             decimals: { value: '', validate: function (v) { return v === '' || (Number.isInteger(Number(v)) && Number(v) >= 0); } }
         },
         inputs: 1,
@@ -69,6 +70,13 @@
         <input type="text" id="node-input-fmax" style="width:70px;"> Hz
     </div>
     <div class="form-row">
+        <label for="node-input-format">Format</label>
+        <select id="node-input-format" style="width:240px;">
+            <option value="object">Object (default)</option>
+            <option value="flat">Flat numbers (InfluxDB)</option>
+        </select>
+    </div>
+    <div class="form-row">
         <label for="node-input-decimals">Decimals</label>
         <input type="text" id="node-input-decimals" placeholder="no rounding" style="width:120px;">
     </div>
@@ -89,6 +97,8 @@
         <dd><code>count, mean, rms, peak, peakToPeak, stdDev, crestFactor, shapeFactor,
             impulseFactor, skewness, kurtosis</code>, and <code>velocityRms</code> (mm/s) and
             <code>velocityBand</code> when velocity is enabled.</dd>
+        <dt>payload <span class="property-type">object</span> · tags</dt>
+        <dd>With <i>Flat numbers</i>: a flat object of numbers, <code>count, mean, rms, …</code> as numbers, plus <code>velocityRms</code>, <code>velocityBandLow</code> and <code>velocityBandHigh</code> when velocity is enabled. <code>msg.tags</code> gets <code>topic</code> from <code>msg.topic</code> (string, number or boolean) and keeps tags set earlier in the flow. Combine them with a change node (<code>[payload, tags]</code>) for node-red-contrib-influxdb.</dd>
     </dl>
     <h3>Details</h3>
     <p>Inputs longer than 1,048,576 samples are rejected; raise the limit with <code>vibrationMaxSamples</code> in settings.js.</p>
