@@ -65,6 +65,12 @@ describe('lib/decode', function () {
         features(y).rms.should.be.approximately(amp / Math.SQRT2, 1e-3);
     });
 
+    it('rejects inherited property names as sample types', function () {
+        for (const type of ['toString', 'constructor', 'hasOwnProperty', 'valueOf', '__proto__']) {
+            (() => decode(Buffer.alloc(4), { type })).should.throw(/unknown sample type/);
+        }
+    });
+
     it('rejects bad input', function () {
         (() => decode([1, 2, 3])).should.throw(TypeError);
         (() => decode(Buffer.alloc(3), { type: 'int16' })).should.throw(/not a multiple of 2/);
