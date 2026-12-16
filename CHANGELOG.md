@@ -20,6 +20,7 @@ All notable changes to this project are documented here. The format follows
 - `lib/format` for programmatic use.
 - Example flow `store-and-chart`.
 - Grafana dashboard for InfluxDB 2 (`grafana/vibration-dashboard.json`) and example flow `influxdb-grafana`.
+- `demo/`: `docker compose up` starts Node-RED, InfluxDB and Grafana with a simulated pump and the dashboard loaded.
 - `fft.resolveVelocityBand` and `fft.VELOCITY_BAND` for programmatic use.
 - `lib/velocity`: `velocityRms()` gives velocity RMS in mm/s from acceleration (g, m/s2), velocity (mm/s, in/s)
   or displacement (um, mil) input, using the `UNITS` table of `lib/indicators` (#20).

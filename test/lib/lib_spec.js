@@ -110,6 +110,15 @@ describe('lib/fft', function () {
         (() => fft.resolveVelocityBand(10, 1000, 0)).should.throw(/sampleRate/);
     });
 
+    it('rejects a sample rate that is not finite', function () {
+        // An infinite rate used to put every bin above the band and quietly give 0 mm/s.
+        const x = sine({ amp: 1, freq: 64, fs: 1024, n: 1024 });
+        for (const sr of [Infinity, -Infinity, NaN]) {
+            (() => fft.resolveVelocityBand(10, 1000, sr)).should.throw(/sampleRate must be a finite positive number/);
+        }
+        (() => fft.velocityRmsFromAcceleration(x, Infinity, { unit: 'g' })).should.throw(/finite positive/);
+    });
+
     it('validates arguments', function () {
         (() => fft.spectrum([1], 100)).should.throw(/at least 2/);
         (() => fft.spectrum([1, 2], 0)).should.throw(/sampleRate/);

@@ -1,7 +1,7 @@
 [![npm version](https://img.shields.io/npm/v/node-red-contrib-vibration.svg)](https://www.npmjs.com/package/node-red-contrib-vibration)
 [![CI](https://github.com/HanJaemin-kr/node-red-contrib-vibration/actions/workflows/test.yml/badge.svg)](https://github.com/HanJaemin-kr/node-red-contrib-vibration/actions/workflows/test.yml)
 
-English | [한국어](https://github.com/HanJaemin-kr/node-red-contrib-vibration/blob/main/README.ko.md)
+English | [한국어](https://github.com/HanJaemin-kr/node-red-contrib-vibration/blob/main/README.ko.md) | [日本語](https://github.com/HanJaemin-kr/node-red-contrib-vibration/blob/main/README.ja.md)
 
 # node-red-contrib-vibration
 
@@ -19,6 +19,11 @@ moves into a worse zone, and point at the likely cause.
                 ↘ [fft] → spectrum peaks
                 ↘ [diagnose] → bearing / unbalance / misalignment findings
 ```
+
+## Try it
+
+With Docker, `cd demo && docker compose up --build` starts Node-RED, InfluxDB and Grafana with a simulated pump
+and the dashboard already loaded (open http://localhost:3000). See [demo/](demo/README.md).
 
 ## Install
 
