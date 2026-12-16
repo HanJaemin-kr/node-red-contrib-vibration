@@ -1,0 +1,60 @@
+'use strict';
+
+require('should');
+const { velocityRms } = require('../../lib/velocity');
+const fft = require('../../lib/fft');
+const { tone, add } = require('../signals');
+
+// One vibration, 5 mm/s RMS at 100 Hz, written in each input unit.
+// fs = n gives 1 Hz bins, so every tone below is bin-centred and the answer is exact.
+const fs = 4096, n = 4096, f = 100, V = 5;
+const w = 2 * Math.PI * f;
+const vPeak = (V * Math.SQRT2) / 1000; // m/s
+const PEAKS = {
+    'g': (vPeak * w) / fft.G,
+    'm/s2': vPeak * w,
+    'mm/s': vPeak * 1000,
+    'in/s': vPeak / 0.0254,
+    'um': (vPeak / w) * 1e6,
+    'mil': vPeak / w / 25.4e-6
+};
+
+describe('lib/velocity', function () {
+    for (const unit of Object.keys(PEAKS)) {
+        it('gives 5 mm/s RMS for a 100 Hz tone in ' + unit, function () {
+            const r = velocityRms(tone(n, fs, f, PEAKS[unit]), fs, { unit });
+            r.rms.should.be.approximately(V, 1e-9);
+            r.band.should.eql([10, 1000]);
+            r.warnings.should.eql([]);
+        });
+    }
+
+    it('matches velocityRmsFromAcceleration for acceleration input', function () {
+        const x = add(tone(n, fs, 64, 0.3), tone(n, fs, 410, 0.1));
+        velocityRms(x, fs, { unit: 'g', fmin: 20, fmax: 800 }).rms
+            .should.be.approximately(fft.velocityRmsFromAcceleration(x, fs, { unit: 'g', fmin: 20, fmax: 800 }), 1e-9);
+    });
+
+    it('ignores components outside the band', function () {
+        const x = add(tone(n, fs, f, PEAKS['mm/s']), tone(n, fs, 1500, 10), tone(n, fs, 5, 10));
+        velocityRms(x, fs, { unit: 'mm/s' }).rms.should.be.approximately(V, 1e-9);
+    });
+
+    it('defaults to g', function () {
+        velocityRms(tone(n, fs, f, PEAKS.g), fs).rms.should.be.approximately(V, 1e-9);
+    });
+
+    it('cuts the band at Nyquist with a warning', function () {
+        const r = velocityRms(tone(1024, 1024, f, PEAKS.um), 1024, { unit: 'um' });
+        r.band.should.eql([10, 512]);
+        r.warnings.should.eql(['velocity band high 1000 Hz clamped to Nyquist 512 Hz']);
+        r.rms.should.be.approximately(V, 1e-9);
+    });
+
+    it('rejects bad input', function () {
+        (() => velocityRms([1, 2, 3], 100, { unit: 'mph' })).should.throw(/unit must be one of/);
+        (() => velocityRms([1], 100, { unit: 'g' })).should.throw(/at least 2/);
+        (() => velocityRms([1, 2, 3, 4], 20, { unit: 'g' })).should.throw(/Nyquist/);
+        (() => velocityRms([1, 2, 3, 4], 0)).should.throw(/sampleRate/);
+    });
+});
