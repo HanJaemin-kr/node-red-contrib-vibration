@@ -1,0 +1,213 @@
+[
+    {
+        "id": "d4e3f20000000000",
+        "type": "tab",
+        "label": "InfluxDB and Grafana",
+        "disabled": false,
+        "info": "Simulated pump (healthy and outer-race defect alternate) -> features and diagnose with flat output -> influxdb out. Set the token on the influxdb config node, then import grafana/vibration-dashboard.json into Grafana. See grafana/README.md."
+    },
+    {
+        "id": "d4e3f20000000001",
+        "type": "inject",
+        "z": "d4e3f20000000000",
+        "name": "every 5 s",
+        "props": [],
+        "repeat": "5",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "1",
+        "topic": "",
+        "wires": [
+            [
+                "d4e3f20000000002"
+            ]
+        ],
+        "x": 120,
+        "y": 150
+    },
+    {
+        "id": "d4e3f20000000002",
+        "type": "function",
+        "z": "d4e3f20000000000",
+        "name": "simulate pump (healthy / outer race)",
+        "func": "// 1500 rpm pump, 6205 bearing. Alternates healthy / outer-race defect every message.\nconst fs = 16384, n = 16384, shaft = 25;\nconst bpfo = 3.585 * shaft;\nconst faulty = (context.get('count') || 0) % 2 === 1;\ncontext.set('count', (context.get('count') || 0) + 1);\nconst wave = new Array(n);\nfor (let i = 0; i < n; i++) {\n    const t = i / fs;\n    wave[i] = 0.004 * Math.sin(2 * Math.PI * shaft * t) + 0.02 * (Math.random() - 0.5);\n}\nif (faulty) {\n    // each ball pass rings a 3 kHz structural resonance\n    for (let s = 0; s < n; s += fs / bpfo) {\n        const s0 = Math.round(s);\n        for (let j = 0; j < 100 && s0 + j < n; j++) {\n            wave[s0 + j] += 0.3 * Math.exp(-800 * j / fs) * Math.sin(2 * Math.PI * 3000 * j / fs);\n        }\n    }\n}\nmsg.topic = faulty ? 'pump-01 (outer-race defect)' : 'pump-01 (healthy)';\nmsg.sampleRate = fs;\nmsg.payload = wave;\nreturn msg;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "wires": [
+            [
+                "d4e3f20000000003",
+                "d4e3f20000000004"
+            ]
+        ],
+        "x": 340,
+        "y": 150
+    },
+    {
+        "id": "d4e3f20000000003",
+        "type": "vibration-features",
+        "z": "d4e3f20000000000",
+        "name": "",
+        "property": "payload",
+        "output": "payload",
+        "removeDc": true,
+        "velocity": true,
+        "sampleRate": "",
+        "accelUnit": "g",
+        "fmin": 10,
+        "fmax": 1000,
+        "format": "flat",
+        "decimals": 4,
+        "wires": [
+            [
+                "d4e3f20000000008"
+            ]
+        ],
+        "x": 560,
+        "y": 100
+    },
+    {
+        "id": "d4e3f20000000004",
+        "type": "vibration-diagnose",
+        "z": "d4e3f20000000000",
+        "property": "payload",
+        "output": "payload",
+        "sampleRate": "",
+        "accelUnit": "g",
+        "nominalRpm": "1500",
+        "tolerance": "10",
+        "bearingMode": "geometry",
+        "balls": "9",
+        "ballDiameter": "7.94",
+        "pitchDiameter": "39.04",
+        "contactAngle": "0",
+        "bpfo": "",
+        "bpfi": "",
+        "bsf": "",
+        "ftf": "",
+        "bandLow": "2000",
+        "bandHigh": "4000",
+        "findings": true,
+        "threshold": "3",
+        "shaftMin": "2.8",
+        "decimals": "3",
+        "wires": [
+            [
+                "d4e3f20000000005"
+            ]
+        ],
+        "x": 560,
+        "y": 200,
+        "format": "flat",
+        "name": ""
+    },
+    {
+        "id": "d4e3f20000000008",
+        "type": "change",
+        "z": "d4e3f20000000000",
+        "name": "[fields, tags]",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "[payload, tags]",
+                "tot": "jsonata"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "wires": [
+            [
+                "d4e3f20000000009"
+            ]
+        ],
+        "x": 800,
+        "y": 100
+    },
+    {
+        "id": "d4e3f20000000009",
+        "type": "influxdb out",
+        "z": "d4e3f20000000000",
+        "influxdb": "d4e3f20000000020",
+        "name": "",
+        "measurement": "features",
+        "precision": "",
+        "retentionPolicy": "",
+        "database": "database",
+        "precisionV18FluxV20": "ms",
+        "retentionPolicyV18Flux": "",
+        "org": "my-org",
+        "bucket": "vibration",
+        "x": 1010,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "d4e3f20000000005",
+        "type": "change",
+        "z": "d4e3f20000000000",
+        "name": "[fields, tags]",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "[payload, tags]",
+                "tot": "jsonata"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "wires": [
+            [
+                "d4e3f20000000006"
+            ]
+        ],
+        "x": 800,
+        "y": 200
+    },
+    {
+        "id": "d4e3f20000000006",
+        "type": "influxdb out",
+        "z": "d4e3f20000000000",
+        "influxdb": "d4e3f20000000020",
+        "name": "",
+        "measurement": "diagnosis",
+        "precision": "",
+        "retentionPolicy": "",
+        "database": "database",
+        "precisionV18FluxV20": "ms",
+        "retentionPolicyV18Flux": "",
+        "org": "my-org",
+        "bucket": "vibration",
+        "x": 1010,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "d4e3f20000000020",
+        "type": "influxdb",
+        "hostname": "localhost",
+        "port": "8086",
+        "protocol": "http",
+        "database": "database",
+        "name": "InfluxDB 2",
+        "usetls": false,
+        "tls": "",
+        "influxdbVersion": "2.0",
+        "url": "http://localhost:8086",
+        "timeout": "",
+        "rejectUnauthorized": true,
+        "z": "d4e3f20000000000"
+    }
+]

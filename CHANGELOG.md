@@ -14,6 +14,7 @@ All notable changes to this project are documented here. The format follows
 - fft and envelope: **Series** format writes `[{ x: frequency, y: amplitude }]` for Dashboard 2 charts.
 - `lib/format` for programmatic use.
 - Example flow `store-and-chart`.
+- Grafana dashboard for InfluxDB 2 (`grafana/vibration-dashboard.json`) and example flow `influxdb-grafana`.
 
 ## [0.3.0] - 2026-12-15
 

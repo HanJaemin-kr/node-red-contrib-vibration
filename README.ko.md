@@ -133,6 +133,9 @@ features, fft, envelope, diagnose 노드에는 **Format** 옵션이 있습니다
 
 예제의 **store-and-chart**를 가져오면 동작하는 플로우를 볼 수 있습니다.
 
+InfluxDB 2와 Grafana는 [grafana/](grafana/README.md)를 참고하세요. 예제 플로우(**influxdb-grafana**)와 속도 RMS, 베어링 지표,
+고장 레벨 패널이 있는 가져오기용 대시보드가 들어 있습니다.
+
 ## 예제
 
 **메뉴 → Import → Examples → node-red-contrib-vibration** 에서 가져오세요.
