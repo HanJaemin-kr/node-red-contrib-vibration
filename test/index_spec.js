@@ -1,4 +1,6 @@
-const should = require('should');
+'use strict';
+
+require('should');
 const pkg = require('..');
 
 describe('package entry point', function () {
