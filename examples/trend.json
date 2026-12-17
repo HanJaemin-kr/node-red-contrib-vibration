@@ -4,14 +4,14 @@
     "type": "tab",
     "label": "Vibration trend",
     "disabled": false,
-    "info": "Import this flow, then watch the debug sidebar: two machines send a slowly rising vibration level (mm/s RMS) every 5 seconds through vibration-trend, which reports the rolling mean, EWMA, slope and projected time-to-threshold per topic."
+    "info": "Import this flow, then watch the debug sidebar: two machines send a slowly rising vibration level (mm/s RMS) every 5 seconds through vibration-trend, which reports value, ewma, slopePerHour and count per topic."
   },
   {
     "id": "trendcomment0001",
     "type": "comment",
     "z": "trendtab00000001",
     "name": "Two topics, slowly rising values -> trend -> debug",
-    "info": "Each inject fires every 5 s. The function nodes turn the ticks into a slowly rising numeric payload (mm/s RMS) and set msg.topic, so vibration-trend keeps a separate history per machine. Watch slopePerHour and etaToThreshold in the debug output.",
+    "info": "Each inject fires every 5 s. The function nodes turn the ticks into a slowly rising numeric payload (mm/s RMS) and set msg.topic, so vibration-trend keeps a separate history per machine. Watch ewma and slopePerHour in the debug output.",
     "x": 320,
     "y": 60,
     "wires": []
