@@ -55,7 +55,7 @@ chosen frequency.
 
 Optional **frequency bands** add the RMS of each band to the output as `bands: [{ name, fromHz, toHz, rms }]`,
 in input units. Give a band in Hz, or in orders of the running speed (for example 0.5–1.5x) with the speed in
-`msg.rpm`. `msg.bands` overrides the configured bands per message:
+`msg.rpm`. `msg.bands` overrides the configured bands per message (up to 64 bands):
 
 ```js
 msg.bands = [

@@ -1,6 +1,7 @@
 'use strict';
 
 const zones = require('../lib/zones');
+const { rememberTopic } = require('../lib/input');
 
 const STATUS_FILL = { A: 'green', B: 'blue', C: 'yellow', D: 'red' };
 
@@ -114,7 +115,7 @@ module.exports = function (RED) {
                 const zone = zones.classify(value, boundaries);
                 const key = msg.topic === undefined ? '' : String(msg.topic);
                 const changed = lastZone.get(key) !== zone;
-                lastZone.set(key, zone);
+                rememberTopic(lastZone, key, zone);
 
                 node.status({ fill: STATUS_FILL[zone], shape: 'dot', text: zone + ': ' + value + ' ' + unit });
                 if (onlyOnChange && !changed) { done(); return; }

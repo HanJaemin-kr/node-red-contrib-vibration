@@ -55,7 +55,7 @@ Hann, Hamming, Blackman, rectangular 윈도우를 적용한 단측(single-sided)
 
 **주파수 대역**(선택)을 지정하면 대역별 RMS를 입력 단위로 `bands: [{ name, fromHz, toHz, rms }]`에 함께
 출력합니다. 대역은 Hz로 주거나, 회전속도의 차수(예: 0.5–1.5x)로 주고 회전속도를 `msg.rpm`으로 넘길 수
-있습니다. 메시지마다 `msg.bands`로 설정한 대역을 덮어쓸 수 있습니다.
+있습니다. 메시지마다 `msg.bands`로 설정한 대역을 덮어쓸 수 있습니다(최대 64개).
 
 ```js
 msg.bands = [

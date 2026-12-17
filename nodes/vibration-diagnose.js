@@ -4,7 +4,7 @@ const { analyze } = require('../lib/diagnose');
 const { faultOrders } = require('../lib/bearing');
 const { DEFAULT_BAND } = require('../lib/envelope');
 const { flatDiagnosis, setTags, resolveFormat } = require('../lib/format');
-const { resolveMaxSamples, toSamples, resolveSampleRate, num, round, roundDeep } = require('../lib/input');
+const { resolveMaxSamples, toSamples, resolveSampleRate, num, round, roundDeep, rememberTopic } = require('../lib/input');
 
 /** Bearing object from node settings, or null when mode is 'none'. */
 function bearingFromConfig(config) {
@@ -80,7 +80,7 @@ module.exports = function (RED) {
                     const key = msg.topic === undefined ? '' : String(msg.topic);
                     const signature = result.findings.map(f => f.fault + ':' + f.confidence).sort().join(',');
                     changed = lastFindings.get(key) !== signature;
-                    lastFindings.set(key, signature);
+                    rememberTopic(lastFindings, key, signature);
                     result.changed = changed;
                 }
                 if (format === 'flat') {

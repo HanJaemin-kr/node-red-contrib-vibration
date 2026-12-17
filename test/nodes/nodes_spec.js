@@ -335,6 +335,16 @@ describe('vibration nodes', function () {
             got.map(m => m.topic + ':' + m.zone.zone).should.eql(['pump1:A', 'pump2:A', 'pump1:B']);
         });
 
+        it('remembers a bounded number of topics for change detection', async function () {
+            const msgs = [{ topic: 'first', payload: 1 }];
+            for (let i = 0; i < 1000; i++) { msgs.push({ topic: 't' + i, payload: 1 }); }
+            msgs.push({ topic: 'first', payload: 1 });
+            const got = await classify({ onlyOnChange: true }, msgs);
+            // 'first' was forgotten after 1000 newer topics, so it counts as changed again
+            got.length.should.equal(1002);
+            got[got.length - 1].topic.should.equal('first');
+        });
+
         it('serves presets to the editor', async function () {
             await helper.load(zoneNode, flow({}));
             const res = await helper.request().get('/vibration-zone/presets').expect(200);

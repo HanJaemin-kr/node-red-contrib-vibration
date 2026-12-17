@@ -4,7 +4,7 @@ const should = require('should');
 const { features } = require('../../lib/stats');
 const fft = require('../../lib/fft');
 const zones = require('../../lib/zones');
-const { toSamples, resolveSampleRate, roundDeep, num, MAX_SAMPLES, resolveMaxSamples } = require('../../lib/input');
+const { toSamples, resolveSampleRate, roundDeep, num, MAX_SAMPLES, resolveMaxSamples, rememberTopic } = require('../../lib/input');
 
 function sine({ amp = 1, freq, fs, n, offset = 0 }) {
     return Array.from({ length: n }, (_, i) => offset + amp * Math.sin((2 * Math.PI * freq * i) / fs));
@@ -182,6 +182,9 @@ describe('lib/fft', function () {
         fft.validateBands([{ fromHz: 0, toHz: 10 }, { fromHz: 20, toHz: 10 }]).should.match(/band 2: fromHz must be lower/);
         fft.validateBands([{ fromHz: -1, toHz: 10 }]).should.match(/negative/);
         fft.validateBands([{ fromOrder: 2, toOrder: 1 }]).should.match(/fromOrder must be lower/);
+        const band = { fromHz: 0, toHz: 10 };
+        should(fft.validateBands(new Array(fft.MAX_BANDS).fill(band))).be.null();
+        fft.validateBands(new Array(fft.MAX_BANDS + 1).fill(band)).should.match(/at most 64 bands/);
         (() => fft.bandsRms([1, 2, 3], 100, [{ fromHz: 5, toHz: 1 }])).should.throw(/fromHz must be lower/);
     });
 });
@@ -243,6 +246,15 @@ describe('lib/zones', function () {
 });
 
 describe('lib/input', function () {
+    it('rememberTopic keeps at most max topics and forgets the least recently seen', function () {
+        const m = new Map();
+        rememberTopic(m, 'a', 1, 2);
+        rememberTopic(m, 'b', 2, 2);
+        rememberTopic(m, 'a', 3, 2); // a is now the most recent
+        rememberTopic(m, 'c', 4, 2);
+        [...m.entries()].should.eql([['a', 3], ['c', 4]]);
+    });
+
     it('num falls back for blank values', function () {
         num('', 5).should.equal(5);
         should(num(null, null)).equal(null);

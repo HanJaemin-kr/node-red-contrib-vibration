@@ -29,8 +29,16 @@ All notable changes to this project are documented here. The format follows
 - `lib/velocity`: `velocityRms()` gives velocity RMS in mm/s from acceleration (g, m/s2), velocity (mm/s, in/s)
   or displacement (um, mil) input, using the `UNITS` table of `lib/indicators` (#20).
 
+### Changed
+
+- `vibration-fft`: at most 64 bands per node or `msg.bands`, so one message cannot ask for an unbounded amount
+  of work.
+- `vibration-zone` and `vibration-diagnose`: change detection remembers the last 1000 topics, so a flow with
+  ever-changing topics does not grow memory without limit. A topic not seen since then counts as changed again.
+
 ### Fixed
 
+- `vibration-trend`: a topic named `__proto__` is now kept in the persisted context (#34).
 - `vibration-features`: when the sample rate is below twice the upper velocity band edge, `velocityBand` now
   reports the band actually used (cut at Nyquist), the output gets `warnings` and the status turns yellow.
   A band whose low edge is at or above Nyquist gives an error that names the sample rate (#26).

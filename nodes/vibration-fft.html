@@ -152,7 +152,7 @@
         <dt class="optional">bands <span class="property-type">array</span></dt>
         <dd>Overrides the configured bands for this message:
             <code>[{ name, fromHz, toHz }]</code>, or <code>[{ name, fromOrder, toOrder }]</code> for bands
-            relative to the running speed. An empty array turns band output off.</dd>
+            relative to the running speed, at most 64 bands. An empty array turns band output off.</dd>
         <dt class="optional">rpm <span class="property-type">number</span></dt>
         <dd>Running speed in rpm. Required when a band is given in orders (x running speed).</dd>
     </dl>

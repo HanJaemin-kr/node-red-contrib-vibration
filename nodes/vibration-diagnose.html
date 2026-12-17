@@ -191,7 +191,8 @@
         <dd>With <i>Flat numbers</i>: a flat object of numbers, <code>speedHz, speedRpm, x1, x2, x3, x2_x1, bandLow, bandHigh, envPeak1_freq, envPeak1_order, envPeak1_amp, …, BPFO_ratio, BPFO_amp, BPFO_harmonics, …, level_outer_race, …, findingCount, worstLevel</code>. Levels are 0 (none), 1 (medium) and 2 (high). <code>msg.tags</code> gets <code>topic</code> from <code>msg.topic</code> (string, number or boolean) and keeps tags set earlier in the flow. Combine them with a change node (<code>[payload, tags]</code>) for node-red-contrib-influxdb.</dd>
     </dl>
     <p>With <strong>Only send when findings change</strong> the node updates its status for every message but
-       only sends a message when <code>changed</code> is true.</p>
+       only sends a message when <code>changed</code> is true. It remembers the last 1000 topics; a topic not seen
+       since then counts as changed again.</p>
     <h3>Input units</h3>
     <p>Acceleration (g, m/s²), velocity (mm/s, in/s) or displacement (µm, mil; 1 mil = 25.4 µm). Shaft levels
        are always reported in mm/s RMS, whatever the input unit. Envelope analysis works best on acceleration:
