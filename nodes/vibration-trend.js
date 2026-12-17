@@ -2,6 +2,7 @@
 
 const { Trend, toTimeMs, MAX_POINTS } = require('../lib/trend');
 const { num, round } = require('../lib/input');
+const { flatTrend, setTags, resolveFormat } = require('../lib/format');
 
 const CONTEXT_KEY = 'trend';
 const MAX_TOPICS = 1000;
@@ -15,6 +16,7 @@ module.exports = function (RED) {
         const output = config.output || 'payload';
         const decimals = config.decimals === '' || config.decimals == null ? null : Number(config.decimals);
         const persist = config.persist === true;
+        const format = resolveFormat(config.format, ['object', 'flat']);
         const windowUnit = config.windowUnit === 'minutes' || config.windowUnit === 'hours' ? config.windowUnit : 'samples';
         const windowSize = num(config.windowSize, windowUnit === 'samples' ? 50 : 60);
         const opts = {
@@ -93,7 +95,8 @@ module.exports = function (RED) {
                     result.ewma = round(result.ewma, decimals);
                     result.slopePerHour = round(result.slopePerHour, decimals);
                 }
-                RED.util.setMessageProperty(msg, output, result, true);
+                if (format === 'flat') { setTags(msg); }
+            RED.util.setMessageProperty(msg, output, format === 'flat' ? flatTrend(result) : result, true);
                 node.status({
                     fill: 'green', shape: 'dot',
                     text: 'ewma ' + round(result.ewma, 4) + (result.slopePerHour === null ? '' : ' | ' + round(result.slopePerHour, 4) + '/h')
