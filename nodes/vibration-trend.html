@@ -1,0 +1,103 @@
+<script type="text/javascript">
+    RED.nodes.registerType('vibration-trend', {
+        category: 'vibration',
+        color: '#9FC5B4',
+        defaults: {
+            name: { value: '' },
+            property: { value: 'payload', required: true },
+            output: { value: 'payload', required: true },
+            windowUnit: { value: 'samples' },
+            windowSize: {
+                value: 50,
+                validate: function (v) {
+                    const n = Number(v);
+                    return this.windowUnit === 'samples' ? Number.isInteger(n) && n >= 2 && n <= 10000 : Number.isFinite(n) && n > 0;
+                }
+            },
+            alpha: { value: 0.2, validate: function (v) { const n = Number(v); return Number.isFinite(n) && n > 0 && n <= 1; } },
+            persist: { value: false },
+            decimals: { value: '', validate: function (v) { return v === '' || (Number.isInteger(Number(v)) && Number(v) >= 0); } }
+        },
+        inputs: 1,
+        outputs: 1,
+        icon: 'font-awesome/fa-area-chart',
+        label: function () { return this.name || 'vibration trend'; },
+        paletteLabel: 'trend',
+        oneditprepare: function () {
+            $('#node-input-property').typedInput({ types: ['msg'] });
+            $('#node-input-output').typedInput({ types: ['msg'] });
+        }
+    });
+</script>
+
+<script type="text/html" data-template-name="vibration-trend">
+    <div class="form-row">
+        <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-input-name">
+    </div>
+    <div class="form-row">
+        <label for="node-input-property"><i class="fa fa-sign-in"></i> Input</label>
+        <input type="text" id="node-input-property">
+    </div>
+    <div class="form-row">
+        <label for="node-input-output"><i class="fa fa-sign-out"></i> Output</label>
+        <input type="text" id="node-input-output">
+    </div>
+    <div class="form-row">
+        <label for="node-input-windowSize"><i class="fa fa-arrows-h"></i> Window</label>
+        <input type="text" id="node-input-windowSize" style="width:70px;">
+        <select id="node-input-windowUnit" style="width:110px;">
+            <option value="samples">samples</option>
+            <option value="minutes">minutes</option>
+            <option value="hours">hours</option>
+        </select>
+    </div>
+    <div class="form-row">
+        <label for="node-input-alpha"><i class="fa fa-sliders"></i> Smoothing</label>
+        <input type="text" id="node-input-alpha" style="width:70px;"> EWMA factor (0 to 1]
+    </div>
+    <div class="form-row">
+        <label>&nbsp;</label>
+        <input type="checkbox" id="node-input-persist" style="width:auto; margin:0 6px 0 0;">
+        <label for="node-input-persist" style="width:auto;">Keep the history in the node context</label>
+    </div>
+    <div class="form-row">
+        <label for="node-input-decimals">Decimals</label>
+        <input type="text" id="node-input-decimals" placeholder="no rounding" style="width:120px;">
+    </div>
+</script>
+
+<script type="text/html" data-help-name="vibration-trend">
+    <p>Tracks a numeric feature over time and reports how fast it is changing: the exponentially weighted
+       moving average and the least-squares slope per hour.</p>
+    <h3>Inputs</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">number</span></dt>
+        <dd>The value to track, for example <code>velocityRms</code> from the features node, or
+            <code>bearing.BPFO.ratio</code> from diagnose (set the input property to
+            <code>payload.velocityRms</code>). Numeric strings are accepted.</dd>
+        <dt class="optional">topic <span class="property-type">string</span></dt>
+        <dd>Each topic has its own history.</dd>
+        <dt class="optional">timestamp <span class="property-type">number | Date | string</span></dt>
+        <dd>Time of the value, in milliseconds since 1970, a Date or a date string. Defaults to the time the
+            message arrives. It must not be earlier than the previous value of the same topic.</dd>
+        <dt class="optional">reset <span class="property-type">any</span></dt>
+        <dd>If set, forgets the history of the message's topic. No message is sent.</dd>
+    </dl>
+    <h3>Outputs</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">object</span></dt>
+        <dd><code>{ value, ewma, slopePerHour, count }</code>: the value, its moving average, the slope in
+            value units per hour, and the number of points in the window.</dd>
+    </dl>
+    <h3>Details</h3>
+    <p>The <b>window</b> is either the last N samples (2 to 10,000) or a time span in minutes or hours. The slope is
+       a least-squares fit over the points in the window and is <code>null</code> until the window holds two points
+       with different times.</p>
+    <p>The <b>EWMA</b> is <code>alpha &times; value + (1 &minus; alpha) &times; previous</code> and covers every value since
+       the last reset, not only the window. An alpha of 1 follows the input; a small alpha smooths more.</p>
+    <p><b>Keep the history in the node context</b> saves each topic's points to the node's context under
+       <code>trend</code>, so a restart does not lose them when a persistent context store is the default in
+       settings.js (<code>contextStorage</code>). With the default in-memory store, the history is lost on restart.</p>
+    <p>At most 1,000 topics are tracked; send <code>msg.reset</code> to drop one.</p>
+</script>

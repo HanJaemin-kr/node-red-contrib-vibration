@@ -8,5 +8,6 @@ module.exports = {
     envelope: require('./lib/envelope'),
     bearing: require('./lib/bearing'),
     diagnose: require('./lib/diagnose'),
-    decode: require('./lib/decode')
+    decode: require('./lib/decode'),
+    trend: require('./lib/trend')
 };

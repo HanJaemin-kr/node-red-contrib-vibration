@@ -134,6 +134,21 @@ msg.bands = [
 > 데이터로 현장에 맞게 조정하세요. 엔벨로프 대역은 충격이 가진하는 공진을 포함해야 합니다. BSF는 볼
 > 자전 주파수 1배 기준이며, 카탈로그에 따라 2배 값을 싣기도 합니다.
 
+### trend
+
+수치 특징값(예: features의 `velocityRms`, diagnose의 `bearing.BPFO.ratio`)을 시간에 따라 추적해 얼마나 빠르게
+변하는지 알려 줍니다(입력 속성을 `payload.velocityRms`처럼 지정). `msg.topic`마다 이력을 따로 관리하며, 출력은
+`msg.payload = { value, ewma, slopePerHour, count }`입니다.
+
+- `ewma`: 지수가중이동평균(평활 계수 0 초과 1 이하, 기본 0.2)
+- `slopePerHour`: 최근 N개 샘플 또는 지정한 시간(분, 시간) 구간의 점들에 대한 최소제곱 기울기이며, 단위는 시간당
+  값의 변화량입니다. 시간이 서로 다른 점이 2개 모일 때까지는 `null`입니다.
+- `msg.timestamp`(밀리초, Date, 날짜 문자열)로 값의 시각을 지정할 수 있고, 없으면 메시지가 도착한 시각을 씁니다.
+  `msg.reset`을 보내면 해당 토픽의 이력을 지웁니다.
+
+재시작 뒤에도 이력을 유지하려면 "Keep the history in the node context"를 켜고 영속 컨텍스트 저장소(settings.js의
+`contextStorage`)를 사용하세요. 기본 메모리 저장소에서는 재시작하면 사라집니다.
+
 ### 입력 길이 상한
 
 노드는 1,048,576 샘플을 넘는 입력을 거부합니다. Node-RED의 `settings.js`에서 상한을 바꿀 수 있습니다.
@@ -171,7 +186,7 @@ InfluxDB 2와 Grafana는 [grafana/](grafana/README.md)를 참고하세요. 예�
 신호처리 함수는 Node-RED에 의존하지 않습니다.
 
 ```js
-const { stats, fft, zones, diagnose } = require('node-red-contrib-vibration');
+const { stats, fft, zones, diagnose, trend } = require('node-red-contrib-vibration');
 
 const f = stats.features(samples);
 const v = fft.velocityRmsFromAcceleration(samples, 5120, { unit: 'g' });
@@ -181,6 +196,9 @@ const d = diagnose.analyze(samples, 16384, {
     bearing: { balls: 9, ballDiameter: 7.94, pitchDiameter: 39.04 },
     band: [2000, 4000]
 });
+
+const t = new trend.Trend({ maxPoints: 100, alpha: 0.2 });
+const r = t.push(2.8, Date.now()); // { value, ewma, slopePerHour, count }
 ```
 
 ## 개발
