@@ -2,6 +2,7 @@
 
 require('should');
 const { decode } = require('../../lib/decode');
+const { MAX_SAMPLES } = require('../../lib/input');
 const { features } = require('../../lib/stats');
 const sig = require('../signals');
 
@@ -69,6 +70,46 @@ describe('lib/decode', function () {
         for (const type of ['toString', 'constructor', 'hasOwnProperty', 'valueOf', '__proto__']) {
             (() => decode(Buffer.alloc(4), { type })).should.throw(/unknown sample type/);
         }
+    });
+
+    it('decodes a buffer at the default input length limit and rejects one sample more', function () {
+        const atLimit = Buffer.alloc(MAX_SAMPLES * 2);
+        atLimit.writeInt16LE(-3, 0);
+        atLimit.writeInt16LE(5, atLimit.length - 2);
+        const y = decode(atLimit);
+        y.length.should.equal(MAX_SAMPLES);
+        y[0].should.equal(-3);
+        y[MAX_SAMPLES - 1].should.equal(5);
+        (() => decode(Buffer.alloc((MAX_SAMPLES + 1) * 2)))
+            .should.throw(RangeError, { message: 'input has ' + (MAX_SAMPLES + 1) + ' samples; the limit is ' + MAX_SAMPLES + ' (raise it with vibrationMaxSamples in settings.js)' });
+    });
+
+    it('applies maxLength to samples, not bytes', function () {
+        const fs = 1024, n = 1024, amp = 0.5;
+        const x = sig.tone(n, fs, 50, amp);
+        const b = Buffer.alloc(n * 4);
+        for (let i = 0; i < n; i++) { b.writeFloatLE(x[i], i * 4); }
+        features(decode(b, { type: 'float32', maxLength: n })).rms.should.be.approximately(amp / Math.SQRT2, 1e-6);
+        (() => decode(b, { type: 'float32', maxLength: n - 1 })).should.throw(/input has 1024 samples; the limit is 1023/);
+    });
+
+    it('checks the limit before creating the output array', function () {
+        const OriginalArray = Array;
+        const created = [];
+        globalThis.Array = new Proxy(OriginalArray, {
+            construct(target, args) { created.push(args[0]); return Reflect.construct(target, args); }
+        });
+        let error = null;
+        try {
+            decode(Buffer.alloc(16), { maxLength: 4 });
+        } catch (e) {
+            error = e;
+        } finally {
+            globalThis.Array = OriginalArray;
+        }
+        (error instanceof RangeError).should.be.true();
+        error.message.should.match(/input has 8 samples; the limit is 4/);
+        created.should.eql([]);
     });
 
     it('rejects bad input', function () {
