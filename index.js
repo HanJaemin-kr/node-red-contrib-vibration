@@ -9,5 +9,6 @@ module.exports = {
     bearing: require('./lib/bearing'),
     diagnose: require('./lib/diagnose'),
     decode: require('./lib/decode'),
+    velocity: require('./lib/velocity'),
     trend: require('./lib/trend')
 };
