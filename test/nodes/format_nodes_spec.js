@@ -6,6 +6,7 @@ const featuresNode = require('../../nodes/vibration-features.js');
 const fftNode = require('../../nodes/vibration-fft.js');
 const envelopeNode = require('../../nodes/vibration-envelope.js');
 const diagnoseNode = require('../../nodes/vibration-diagnose.js');
+const trendNode = require('../../nodes/vibration-trend.js');
 const sig = require('../signals');
 
 helper.init(require.resolve('node-red'));
