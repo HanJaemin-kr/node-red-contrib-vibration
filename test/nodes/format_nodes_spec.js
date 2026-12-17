@@ -130,13 +130,13 @@ describe('output formats', function () {
 
     it('trend: flat output and tags from topic', async function () {
         const msg = await run(trendNode, 'vibration-trend', { format: 'flat' }, { payload: 2.5, topic: 'pump-1' });
-        msg.payload.should.eql({ value: 2.5, ewma: 2.5, slopePerHour: 0, count: 1 });
+        msg.payload.should.eql({ value: 2.5, ewma: 2.5, count: 1 });
         msg.tags.should.eql({ topic: 'pump-1' });
     });
 
     it('trend: default format keeps object output and sets no tags', async function () {
         const msg = await run(trendNode, 'vibration-trend', {}, { payload: 2.5, topic: 'pump-1' });
-        msg.payload.should.eql({ value: 2.5, ewma: 2.5, slopePerHour: 0, count: 1 });
+        msg.payload.should.eql({ value: 2.5, ewma: 2.5, slopePerHour: null, count: 1 });
         msg.should.not.have.property('tags');
     });
 
