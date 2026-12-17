@@ -184,7 +184,7 @@ Import **Menu → Import → Examples → node-red-contrib-vibration**:
 - **influxdb-grafana** simulates a pump and writes features and diagnosis to InfluxDB for the Grafana dashboard in [grafana/](grafana/README.md).
 - **store-and-chart** runs features with flat output (for InfluxDB) and fft with series output (for a chart).
 - **bearing-diagnosis** simulates a pump with a 6205 bearing, alternating healthy and outer-race
-  defect messages, and runs it through diagnose and envelope.
+  defect messages, and runs it through diagnose and envelope. **trend** sends two topics with slowly rising values through the trend node to a debug node, showing the rolling mean, EWMA, slope and ETA per topic.
 
 ## Programmatic use
 
