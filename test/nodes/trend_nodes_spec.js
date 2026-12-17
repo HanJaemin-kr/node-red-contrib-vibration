@@ -138,6 +138,37 @@ describe('vibration-trend', function () {
         saved.pump.values.should.eql([1, 2]);
     });
 
+    it('persists and restores a topic named __proto__', async function () {
+        await helper.load(trendNode, flow({ persist: true }));
+        let p = nextMessages(helper.getNode('out'), 2);
+        let n1 = helper.getNode('n1');
+        n1.receive({ topic: '__proto__', payload: 1, timestamp: 0 });
+        n1.receive({ topic: '__proto__', payload: 2, timestamp: HOUR });
+        await p;
+        const saved = n1.context().get('trend');
+        Object.prototype.hasOwnProperty.call(saved, '__proto__').should.equal(true);
+        Object.getOwnPropertyDescriptor(saved, '__proto__').value.values.should.eql([1, 2]);
+    });
+
+    it('restores a topic named __proto__ from the node context', async function () {
+        // What a persistent context store returns after a restart: JSON parsing makes "__proto__" an own key.
+        const stored = JSON.parse('{"__proto__":{"times":[0,3600000],"values":[1,2],"ewma":1.2}}');
+        const seeded = function (RED) {
+            const wrapped = Object.create(RED);
+            wrapped.nodes = Object.create(RED.nodes);
+            wrapped.nodes.createNode = function (node, config) {
+                RED.nodes.createNode(node, config);
+                node.context = () => ({ get: (key, cb) => cb(null, stored), set: (key, value, cb) => cb && cb(null) });
+            };
+            trendNode(wrapped);
+        };
+        await helper.load(seeded, flow({ persist: true }));
+        const p = nextMessages(helper.getNode('out'), 1);
+        helper.getNode('n1').receive({ topic: '__proto__', payload: 3, timestamp: 2 * HOUR });
+        const [msg] = await p;
+        msg.payload.count.should.equal(3);
+    });
+
     it('reports an error for a value that is not a number', async function () {
         await helper.load(trendNode, flow({}));
         const n1 = helper.getNode('n1');

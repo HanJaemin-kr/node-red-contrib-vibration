@@ -25,7 +25,8 @@ module.exports = function (RED) {
 
         // One trend per msg.topic
         const trends = new Map();
-        const saved = {};
+        // No prototype, so a topic such as "__proto__" is stored as an ordinary key
+        const saved = Object.create(null);
 
         let configError = null;
         try {
