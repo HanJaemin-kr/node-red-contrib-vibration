@@ -51,6 +51,17 @@ describe('lib/velocity', function () {
         r.rms.should.be.approximately(V, 1e-9);
     });
 
+    it('stays within a few percent when the tone is not bin-centred', function () {
+        // 80 Hz at fs = n = 4000 is zero-padded to 4096 points, so the tone falls between bins.
+        // Leakage is weighted by integration and differentiation, so only velocity input stays exact.
+        const sr = 4000, len = 4000, f2 = 80, w2 = 2 * Math.PI * f2;
+        for (const phase of [0, Math.PI / 2]) {
+            velocityRms(tone(len, sr, f2, vPeak * 1000, phase), sr, { unit: 'mm/s' }).rms.should.be.approximately(V, V * 0.001);
+            velocityRms(tone(len, sr, f2, (vPeak * w2) / fft.G, phase), sr, { unit: 'g' }).rms.should.be.approximately(V, V * 0.05);
+            velocityRms(tone(len, sr, f2, (vPeak / w2) * 1e6, phase), sr, { unit: 'um' }).rms.should.be.approximately(V, V * 0.05);
+        }
+    });
+
     it('differentiates in fft.bandRms', function () {
         // a 64 Hz tone of amplitude 1 has a derivative of amplitude 2 pi 64
         fft.bandRms(tone(n, fs, 64, 1), fs, { fmin: 20, fmax: 800, differentiate: true })
