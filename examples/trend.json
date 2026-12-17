@@ -1,0 +1,152 @@
+[
+  {
+    "id": "trendtab00000001",
+    "type": "tab",
+    "label": "Vibration trend",
+    "disabled": false,
+    "info": "Import this flow, then watch the debug sidebar: two machines send a slowly rising vibration level (mm/s RMS) every 5 seconds through vibration-trend, which reports the rolling mean, EWMA, slope and projected time-to-threshold per topic."
+  },
+  {
+    "id": "trendcomment0001",
+    "type": "comment",
+    "z": "trendtab00000001",
+    "name": "Two topics, slowly rising values -> trend -> debug",
+    "info": "Each inject fires every 5 s. The function nodes turn the ticks into a slowly rising numeric payload (mm/s RMS) and set msg.topic, so vibration-trend keeps a separate history per machine. Watch slopePerHour and etaToThreshold in the debug output.",
+    "x": 320,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "trendinject00001",
+    "type": "inject",
+    "z": "trendtab00000001",
+    "name": "every 5s",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "5",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "pump-1",
+    "payload": "",
+    "payloadType": "date",
+    "x": 140,
+    "y": 140,
+    "wires": [
+      [
+        "trendfunc0000001"
+      ]
+    ]
+  },
+  {
+    "id": "trendfunc0000001",
+    "type": "function",
+    "z": "trendtab00000001",
+    "name": "pump-1 rising mm/s",
+    "func": "// Slowly rising vibration level for pump-1 (mm/s RMS).\nconst n = (context.get('n') || 0) + 1;\ncontext.set('n', n);\nmsg.payload = 2.0 + n * 0.05;\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 360,
+    "y": 140,
+    "wires": [
+      [
+        "trendnode0000001"
+      ]
+    ]
+  },
+  {
+    "id": "trendinject00002",
+    "type": "inject",
+    "z": "trendtab00000001",
+    "name": "every 5s",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "5",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "pump-2",
+    "payload": "",
+    "payloadType": "date",
+    "x": 140,
+    "y": 220,
+    "wires": [
+      [
+        "trendfunc0000002"
+      ]
+    ]
+  },
+  {
+    "id": "trendfunc0000002",
+    "type": "function",
+    "z": "trendtab00000001",
+    "name": "pump-2 rising mm/s",
+    "func": "// Slowly rising vibration level for pump-2 (mm/s RMS),\n// starting higher and rising more slowly than pump-1.\nconst n = (context.get('n') || 0) + 1;\ncontext.set('n', n);\nmsg.payload = 3.5 + n * 0.02;\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 360,
+    "y": 220,
+    "wires": [
+      [
+        "trendnode0000001"
+      ]
+    ]
+  },
+  {
+    "id": "trendnode0000001",
+    "type": "vibration-trend",
+    "z": "trendtab00000001",
+    "name": "trend (per topic)",
+    "property": "payload",
+    "output": "payload",
+    "windowUnit": "samples",
+    "windowSize": 50,
+    "alpha": 0.2,
+    "persist": false,
+    "decimals": "",
+    "x": 620,
+    "y": 180,
+    "wires": [
+      [
+        "trenddebug000001"
+      ]
+    ]
+  },
+  {
+    "id": "trenddebug000001",
+    "type": "debug",
+    "z": "trendtab00000001",
+    "name": "trend out",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 830,
+    "y": 180,
+    "wires": []
+  }
+]
