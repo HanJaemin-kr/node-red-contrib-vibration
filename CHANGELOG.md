@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `vibration-trend` node: tracks a numeric feature per `msg.topic` and outputs `{ value, ewma, slopePerHour, count }`: an exponentially
+  weighted moving average and the least-squares slope over a window of N samples or a time span. `msg.reset` forgets a topic,
+  `msg.timestamp` sets the time of a value, and the history can be kept in the node context (#13).
+- `trend.Trend` and `trend.toTimeMs` for programmatic use.
 - `vibration-fft`: optional frequency bands output their RMS as `bands[{ name, fromHz, toHz, rms }]`; bands are
   given in Hz or in orders of the running speed (`msg.rpm`), and `msg.bands` overrides them per message (#1).
 - `vibration-zone`: "Baseline-relative" mode: boundaries are a baseline times ratios for A/B, B/C and C/D

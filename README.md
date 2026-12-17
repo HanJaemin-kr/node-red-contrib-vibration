@@ -136,6 +136,21 @@ Fault-cause indicators from a vibration waveform (acceleration, velocity or disp
 > against known-good and known-faulty machines; the envelope band must contain a resonance excited by
 > the impacts. BSF uses the 1x ball spin convention; some catalogues list twice that value.
 
+### trend
+
+Tracks a numeric feature over time, for example `velocityRms` from features or `bearing.BPFO.ratio` from diagnose (set the
+input property to `payload.velocityRms`), and reports how fast it is changing. Each `msg.topic` has its own history. The output
+is `msg.payload = { value, ewma, slopePerHour, count }`:
+
+- `ewma` is the exponentially weighted moving average (smoothing factor 0 to 1, default 0.2).
+- `slopePerHour` is the least-squares slope in value units per hour over a window of the last N samples or of a time span
+  in minutes or hours; it is `null` until the window holds two points with different times.
+- `msg.timestamp` (milliseconds, a Date or a date string) sets the time of a value, otherwise the arrival time is used.
+  `msg.reset` forgets the history of the topic.
+
+To keep the history over a restart, enable "Keep the history in the node context" and use a persistent context store
+(`contextStorage` in settings.js); with the default in-memory store it is lost on restart.
+
 ### Input length limit
 
 Nodes reject inputs longer than 1,048,576 samples. Raise or lower the limit in Node-RED's `settings.js`:
@@ -176,7 +191,7 @@ Import **Menu → Import → Examples → node-red-contrib-vibration**:
 The signal-processing helpers have no Node-RED dependency:
 
 ```js
-const { stats, fft, zones, diagnose } = require('node-red-contrib-vibration');
+const { stats, fft, zones, diagnose, trend } = require('node-red-contrib-vibration');
 
 const f = stats.features(samples);
 const v = fft.velocityRmsFromAcceleration(samples, 5120, { unit: 'g' });
@@ -186,6 +201,9 @@ const d = diagnose.analyze(samples, 16384, {
     bearing: { balls: 9, ballDiameter: 7.94, pitchDiameter: 39.04 },
     band: [2000, 4000]
 });
+
+const t = new trend.Trend({ maxPoints: 100, alpha: 0.2 });
+const r = t.push(2.8, Date.now()); // { value, ewma, slopePerHour, count }
 ```
 
 ## Development

@@ -50,7 +50,8 @@
       "vibration-fft": "nodes/vibration-fft.js",
       "vibration-zone": "nodes/vibration-zone.js",
       "vibration-envelope": "nodes/vibration-envelope.js",
-      "vibration-diagnose": "nodes/vibration-diagnose.js"
+      "vibration-diagnose": "nodes/vibration-diagnose.js",
+      "vibration-trend": "nodes/vibration-trend.js"
     }
   },
   "devDependencies": {
