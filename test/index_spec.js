@@ -1,12 +1,9 @@
-'use strict';
-
-const { describe, it } = require('node:test');
-const assert = require('node:assert/strict');
+const should = require('should');
 const pkg = require('..');
 
-describe('package entry point', () => {
-    it('exports lib/velocity so velocityRms is reachable programmatically', () => {
-        assert.equal(typeof pkg.velocity, 'object');
-        assert.equal(typeof pkg.velocity.velocityRms, 'function');
+describe('package entry point', function () {
+    it('exports lib/velocity so velocityRms is reachable programmatically', function () {
+        pkg.velocity.should.be.an.Object();
+        pkg.velocity.velocityRms.should.be.a.Function();
     });
 });
