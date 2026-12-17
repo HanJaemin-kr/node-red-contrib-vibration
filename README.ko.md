@@ -186,10 +186,11 @@ InfluxDB 2와 Grafana는 [grafana/](grafana/README.md)를 참고하세요. 예�
 신호처리 함수는 Node-RED에 의존하지 않습니다.
 
 ```js
-const { stats, fft, zones, diagnose, trend } = require('node-red-contrib-vibration');
+const { stats, fft, zones, diagnose, velocity, trend } = require('node-red-contrib-vibration');
 
 const f = stats.features(samples);
 const v = fft.velocityRmsFromAcceleration(samples, 5120, { unit: 'g' });
+const vd = velocity.velocityRms(samples, 5120, { unit: 'um' }); // 변위 입력 → { rms(mm/s), band, warnings }
 const zone = zones.classify(v, zones.getClass('iso20816-3-2022', 'group2-rigid').boundaries);
 const d = diagnose.analyze(samples, 16384, {
     nominalRpm: 1500,
