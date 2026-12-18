@@ -225,6 +225,8 @@ npm test
 - 개발 환경과 측정 데이터 공유 방법은 [CONTRIBUTING.md](CONTRIBUTING.md)에, 행동 강령은
   [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)에 있습니다. (두 문서는 영어로 되어 있습니다.)
 
+지금까지 기여해 주신 분들은 영어 README의 [Contributors](README.md#contributors)에 있습니다.
+
 이 문서는 [README.md](README.md)(영어)의 번역입니다. 두 문서의 내용이 다르면 영어 README가 기준입니다.
 
 ## 라이선스

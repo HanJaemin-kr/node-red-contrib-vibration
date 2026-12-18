@@ -208,6 +208,8 @@ npm test
 - 開発環境と測定データの共有方法は [CONTRIBUTING.md](CONTRIBUTING.md) に、行動規範は
   [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) にあります。(どちらも英語の文書です。)
 
+これまでのコントリビューターは、英語の README の [Contributors](README.md#contributors) に掲載しています。
+
 この文書は [README.md](README.md)(英語)の翻訳です。両者の内容が異なる場合は、英語の README が優先されます。
 
 ## ライセンス

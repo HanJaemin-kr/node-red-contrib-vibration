@@ -226,6 +226,34 @@ source, translations and bug reports.
 - Read [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup and how to share recordings, and the
   [code of conduct](CODE_OF_CONDUCT.md).
 
+## Contributors
+
+Thanks to everyone who has contributed so far ([emoji key](https://allcontributors.org/docs/en/emoji-key)):
+
+<!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
+<!-- prettier-ignore-start -->
+<!-- markdownlint-disable -->
+<table>
+  <tbody>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/HanJaemin-kr"><img src="https://avatars.githubusercontent.com/u/83811627?v=4?s=100" width="100px;" alt="Jaemin Han"/><br /><sub><b>Jaemin Han</b></sub></a><br /><a href="#maintenance-HanJaemin-kr" title="Maintenance">🚧</a> <a href="https://github.com/HanJaemin-kr/node-red-contrib-vibration/commits?author=HanJaemin-kr" title="Code">💻</a> <a href="https://github.com/HanJaemin-kr/node-red-contrib-vibration/commits?author=HanJaemin-kr" title="Documentation">📖</a> <a href="https://github.com/HanJaemin-kr/node-red-contrib-vibration/commits?author=HanJaemin-kr" title="Tests">⚠️</a> <a href="#example-HanJaemin-kr" title="Examples">💡</a> <a href="#infra-HanJaemin-kr" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/anushkasingh-commits"><img src="https://avatars.githubusercontent.com/u/232590514?v=4?s=100" width="100px;" alt="Anushka Geeta Singh"/><br /><sub><b>Anushka Geeta Singh</b></sub></a><br /><a href="#maintenance-anushkasingh-commits" title="Maintenance">🚧</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/chick-hyun"><img src="https://avatars.githubusercontent.com/u/369465525?v=4?s=100" width="100px;" alt="현"/><br /><sub><b>현</b></sub></a><br /><a href="https://github.com/HanJaemin-kr/node-red-contrib-vibration/commits?author=chick-hyun" title="Code">💻</a> <a href="https://github.com/HanJaemin-kr/node-red-contrib-vibration/commits?author=chick-hyun" title="Tests">⚠️</a> <a href="https://github.com/HanJaemin-kr/node-red-contrib-vibration/commits?author=chick-hyun" title="Documentation">📖</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/oohyeok03"><img src="https://avatars.githubusercontent.com/u/369854860?v=4?s=100" width="100px;" alt="Yuki Ohashi (大橋 悠希)"/><br /><sub><b>Yuki Ohashi (大橋 悠希)</b></sub></a><br /><a href="https://github.com/HanJaemin-kr/node-red-contrib-vibration/commits?author=oohyeok03" title="Code">💻</a> <a href="https://github.com/HanJaemin-kr/node-red-contrib-vibration/commits?author=oohyeok03" title="Tests">⚠️</a> <a href="#translation-oohyeok03" title="Translation">🌍</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/tt25304025-dev"><img src="https://avatars.githubusercontent.com/u/243481452?v=4?s=100" width="100px;" alt="Thushan Rathnayaka"/><br /><sub><b>Thushan Rathnayaka</b></sub></a><br /><a href="https://github.com/HanJaemin-kr/node-red-contrib-vibration/commits?author=tt25304025-dev" title="Code">💻</a> <a href="https://github.com/HanJaemin-kr/node-red-contrib-vibration/commits?author=tt25304025-dev" title="Tests">⚠️</a> <a href="https://github.com/HanJaemin-kr/node-red-contrib-vibration/commits?author=tt25304025-dev" title="Documentation">📖</a> <a href="#example-tt25304025-dev" title="Examples">💡</a> <a href="#translation-tt25304025-dev" title="Translation">🌍</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/mehmetalikaner"><img src="https://avatars.githubusercontent.com/u/366500291?v=4?s=100" width="100px;" alt="Mehmet Ali Kaner"/><br /><sub><b>Mehmet Ali Kaner</b></sub></a><br /><a href="https://github.com/HanJaemin-kr/node-red-contrib-vibration/commits?author=mehmetalikaner" title="Code">💻</a> <a href="https://github.com/HanJaemin-kr/node-red-contrib-vibration/commits?author=mehmetalikaner" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/pkray2012"><img src="https://avatars.githubusercontent.com/u/262010918?v=4?s=100" width="100px;" alt="pkray2012"/><br /><sub><b>pkray2012</b></sub></a><br /><a href="https://github.com/HanJaemin-kr/node-red-contrib-vibration/commits?author=pkray2012" title="Code">💻</a> <a href="https://github.com/HanJaemin-kr/node-red-contrib-vibration/commits?author=pkray2012" title="Tests">⚠️</a></td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- markdownlint-restore -->
+<!-- prettier-ignore-end -->
+
+<!-- ALL-CONTRIBUTORS-LIST:END -->
+
+This project follows the [all-contributors](https://allcontributors.org) specification.
+
 ## License
 
 [MIT](LICENSE)
