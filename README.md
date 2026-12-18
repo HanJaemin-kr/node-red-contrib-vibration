@@ -144,7 +144,7 @@ is `msg.payload = { value, ewma, slopePerHour, count }`:
 
 - `ewma` is the exponentially weighted moving average (smoothing factor 0 to 1, default 0.2).
 - `slopePerHour` is the least-squares slope in value units per hour over a window of the last N samples or of a time span
-  in minutes or hours; it is `null` until the window holds two points with different times.
+  in minutes or hours; it is `null` until the window holds two points with different times. With the **flat** format, `slopePerHour` is omitted while it is `null` or not finite.
 - `msg.timestamp` (milliseconds, a Date or a date string) sets the time of a value, otherwise the arrival time is used.
   `msg.reset` forgets the history of the topic.
 
@@ -161,7 +161,7 @@ vibrationMaxSamples: 2097152,
 
 ### Storing and charting results
 
-features, fft, envelope and diagnose have a **Format** option (default: object, unchanged):
+features, fft, envelope, diagnose and trend have a **Format** option (default: object, unchanged):
 
 - **Flat numbers** writes `msg.payload` as a flat object of numbers, for example `rms`, `peak1_freq`,
   `peak1_amp`, `x1`, `BPFO_ratio` and, for diagnose, `level_<fault>` such as `level_outer_race` (0 none, 1 medium, 2 high) and
