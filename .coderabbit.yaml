@@ -1,0 +1,105 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit: flag only what has to be fixed before merging. The maintainer reviews style and wording.
+language: en-US
+tone_instructions: >-
+  Be brief and concrete. Only raise problems that must be fixed before merging, and say why.
+  Contributors are often first-time contributors: be kind and do not ask for out-of-scope changes.
+
+reviews:
+  profile: quiet
+  request_changes_workflow: false
+  # Keep the review comment short: no summaries, diagrams, labels or suggestions.
+  high_level_summary: false
+  review_status: true
+  review_details: false
+  collapse_walkthrough: true
+  changed_files_summary: false
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  assess_linked_issues: true
+  related_issues: false
+  related_prs: false
+  suggested_labels: false
+  suggested_reviewers: false
+  in_progress_fortune: false
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: true
+  path_filters:
+    - "!package-lock.json"
+    - "!README.ja.md"
+    - "!README.ko.md"
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        Report only: bugs, wrong numerical results, security problems, missing tests for new behaviour,
+        and text (README, help, examples, CHANGELOG, PR description) that claims outputs, options or
+        behaviour the code does not have. Do not comment on style, naming, formatting or optional refactors.
+    - path: "lib/**/*.js"
+      instructions: |
+        Pure signal-processing code with no Node-RED dependency. Check units and scaling (g, m/s², mm/s, µm),
+        sample rate and Nyquist handling, windowing, RMS and integration/differentiation, and input
+        validation (non-finite values, empty input, size limits). No network, filesystem, child_process,
+        eval or new Function. Watch for prototype pollution when message data is used as an object key.
+    - path: "lib/zones.js"
+      instructions: |
+        Zone presets: boundary values must cite a public source; a preset without publicly cited values keeps
+        `boundaries: null`. Text, tables or figures copied from a standard must not be added. The
+        "commonly cited in industry literature" notes and withdrawn presets are kept on purpose: flag any PR
+        that removes them.
+    - path: "nodes/**"
+      instructions: |
+        Nodes stay thin wrappers around lib/. Check that every message input is validated, that errors go
+        through node.error/done, that per-topic state is bounded, and that the .html help matches the .js
+        options and outputs.
+    - path: "test/**"
+      instructions: |
+        Tests use mocha with `should` (describe/it), not node:test. Numerical code should be tested against a
+        signal whose answer is known analytically. Flag assertions that cannot fail.
+    - path: "examples/*.json"
+      instructions: |
+        Node-RED example flows. Check that node types and options exist in nodes/, and that descriptions
+        (tab info, comment nodes) only mention outputs the nodes really produce.
+    - path: "package.json"
+      instructions: |
+        The package must keep zero runtime dependencies: flag any new entry in `dependencies`.
+        Flag unexplained changes to `scripts`, `files`, `engines` or the version.
+    - path: ".github/**"
+      instructions: |
+        Flag any workflow change: new triggers (especially pull_request_target), permissions, secrets,
+        third-party actions not pinned to a commit, or changes to the release job.
+  pre_merge_checks:
+    title:
+      mode: "off"
+    description:
+      mode: "off"
+    issue_assessment:
+      mode: warning
+  tools:
+    # ESLint already runs in CI; prose and markdown linters only add nitpicks.
+    eslint:
+      enabled: false
+    markdownlint:
+      enabled: false
+    languagetool:
+      enabled: false
+    gitleaks:
+      enabled: true
+    actionlint:
+      enabled: true
+    github-checks:
+      enabled: true
+
+chat:
+  art: false
+  auto_reply: true
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "CONTRIBUTING.md"
+  learnings:
+    scope: local
