@@ -81,7 +81,7 @@ describe('lib/decode', function () {
         y[0].should.equal(-3);
         y[MAX_SAMPLES - 1].should.equal(5);
         (() => decode(Buffer.alloc((MAX_SAMPLES + 1) * 2)))
-            .should.throw(RangeError, { message: 'input has ' + (MAX_SAMPLES + 1) + ' samples; the limit is ' + MAX_SAMPLES + ' (raise it with vibrationMaxSamples in settings.js)' });
+            .should.throw(RangeError, { message: 'input has ' + (MAX_SAMPLES + 1) + ' samples; the limit is ' + MAX_SAMPLES + ' (raise it with the maxLength option, or with vibrationMaxSamples in settings.js for the nodes)' });
     });
 
     it('applies maxLength to samples, not bytes', function () {

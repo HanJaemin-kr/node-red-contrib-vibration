@@ -36,7 +36,8 @@ All notable changes to this project are documented here. The format follows
 - `vibration-zone` and `vibration-diagnose`: change detection remembers the last 1000 topics, so a flow with
   ever-changing topics does not grow memory without limit. A topic not seen since then counts as changed again.
 - `decode.decode` rejects a buffer with more than `maxLength` samples (default 1,048,576, the same limit as the
-  nodes) before it decodes anything, with the same message as the nodes (#45).
+  nodes) before it decodes anything. The message names the `maxLength` option, since `vibrationMaxSamples` only
+  applies to the nodes (#45).
 
 ### Fixed
 
