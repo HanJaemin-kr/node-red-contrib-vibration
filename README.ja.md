@@ -22,7 +22,7 @@
 
 ## 試してみる
 
-Docker を使う場合、`cd demo && docker compose up --build`で Node-RED、InfluxDB、Grafana が起動し、シミュレーションしたポンプと読み込み済みのダッシュボードが使えます(http://localhost:3000 を開いてください)。詳しくは`demo/`を参照してください。
+Docker を使う場合、`cd demo && docker compose up --build` で Node-RED、InfluxDB、Grafana が起動し、シミュレーションしたポンプと読み込み済みのダッシュボードが使えます(http://localhost:3000 を開いてください)。詳しくは [demo/](demo/README.md) を参照してください。
 
 ## インストール
 
@@ -135,14 +135,13 @@ msg.bands = [
 
 ### trend
 
-数値の特徴量を時間の経過とともに追跡し、変化の速さを報告します。例えば`features`の`velocityRms`や`diagnose`の`bearing.BPFO.ratio`です(入力プロパティに`payload.velocityRms`を設定)。履歴は`msg.topic`ごとに保持されます。出力は`msg.payload = { value, ewma, slopePerHour, count }`です。
+数値の特徴量を時間の経過とともに追跡し、変化の速さを報告します。例えば `features` の `velocityRms` や `diagnose` の `bearing.BPFO.ratio` です(入力プロパティに `payload.velocityRms` を設定)。履歴は `msg.topic` ごとに保持されます。出力は `msg.payload = { value, ewma, slopePerHour, count }` です。
 
-- `ewma`は指数加重移動平均です(平滑化係数 0〜1、既定 0.2)。
-- `slopePerHour`は、直近 N サンプルまたは分・時間単位の時間範囲のウィンドウに対する、1時間あたりの値の単位での最小二乗法による傾きです。ウィンドウ内に時刻の異なる点が2つ入るまでは`null`です。
-- `msg.timestamp`(ミリ秒、Date、または日付文字列)で値の時刻を指定できます。指定しない場合は到着時刻が使われます。`msg.reset`でそのトピックの履歴を消去します。
+- `ewma` は指数加重移動平均です(平滑化係数 0〜1、既定 0.2)。
+- `slopePerHour` は、直近 N サンプルまたは分・時間単位の時間範囲のウィンドウに対する、1時間あたりの値の単位での最小二乗法による傾きです。ウィンドウ内に時刻の異なる点が2つ入るまでは `null` です。
+- `msg.timestamp`(ミリ秒、Date、または日付文字列)で値の時刻を指定できます。指定しない場合は到着時刻が使われます。`msg.reset` でそのトピックの履歴を消去します。
 
-再起動後も履歴を保持するには、「Keep the history in the node context」を有効にし、永続化されるコンテキストストア(`settings.js`の`contextStorage`)を使ってください。既定のメモリ内ストアでは再起動時に失われます。
-
+再起動後も履歴を保持するには、「Keep the history in the node context」を有効にし、永続化されるコンテキストストア(`settings.js` の `contextStorage`)を使ってください。既定のメモリ内ストアでは再起動時に失われます。
 
 ### 入力長の上限
 
@@ -152,16 +151,16 @@ msg.bands = [
 vibrationMaxSamples: 2097152,
 ```
 
-## 結果の保存とチャート表示
+### 結果の保存とチャート表示
 
-`features`、`fft`、`envelope`、`diagnose`には Format オプションがあります(既定は object で、従来どおりです)。
+`features`、`fft`、`envelope`、`diagnose` には Format オプションがあります(既定は object で、従来どおりです)。
 
-- **Flat numbers**: `msg.payload`を数値だけのフラットなオブジェクトとして書き出します。例えば`rms`、`peak1_freq`、`peak1_amp`、`x1`、`BPFO_ratio`、そして`diagnose`では`level_outer_race`のような`level_<fault>`(0: なし、1: medium、2: high)と`worstLevel`です。`msg.tags`には`msg.topic`(文字列、数値、真偽値)から`topic`が入り、フローで先に設定されたタグは保持されます。node-red-contrib-influxdb で使う場合は、change ノードで結合し(`msg.payload` = JSONata `[payload, tags]`)、influxdb out ノードに接続してください。
-- **Series**(`fft`と`envelope`): `[{ x: frequency, y: amplitude }]`を書き出します。「Up to」周波数で制限され、Dashboard 2 のチャート用です。
+- **Flat numbers**: `msg.payload` を数値だけのフラットなオブジェクトとして書き出します。例えば `rms`、`peak1_freq`、`peak1_amp`、`x1`、`BPFO_ratio`、そして `diagnose` では `level_outer_race` のような `level_<fault>`(0: なし、1: medium、2: high)と `worstLevel` です。`msg.tags` には `msg.topic`(文字列、数値、真偽値)から `topic` が入り、フローで先に設定されたタグは保持されます。[node-red-contrib-influxdb](https://flows.nodered.org/node/node-red-contrib-influxdb) で使う場合は、change ノードで結合し(`msg.payload` = JSONata `[payload, tags]`)、influxdb out ノードに接続してください。
+- **Series**(`fft` と `envelope`): `[{ x: frequency, y: amplitude }]` を書き出します。「Up to」周波数で制限され、Dashboard 2 のチャート用です。
 
-動作するフローは、サンプルの store-and-chart を読み込んでください。
+動作するフローは、サンプルの **store-and-chart** を読み込んでください。
 
-InfluxDB 2 と Grafana については`grafana/`を参照してください。サンプルフロー(influxdb-grafana)と、速度 RMS、軸受指標、欠陥レベルを表示する読み込み可能なダッシュボードがあります。
+InfluxDB 2 と Grafana については [grafana/](grafana/README.md) を参照してください。サンプルフロー(**influxdb-grafana**)と、速度 RMS、軸受指標、欠陥レベルを表示する読み込み可能なダッシュボードがあります。
 
 ## 例
 
@@ -170,8 +169,7 @@ InfluxDB 2 と Grafana については`grafana/`を参照してください。�
 - **vibration-monitoring**: ポンプの加速度センサを模擬し、features、fft、zone を通すフローです。
 - **bearing-diagnosis**: 6205 軸受を備えたポンプを模擬し、正常と外輪欠陥のメッセージを交互に送って、
   diagnose と envelope を通すフローです。
-
-- **influxdb-grafana**: ポンプを模擬し、特徴量と診断結果を InfluxDB に書き込んで、`grafana/`の Grafana ダッシュボードに表示するフローです。
+- **influxdb-grafana**: ポンプを模擬し、特徴量と診断結果を InfluxDB に書き込んで、`grafana/` の Grafana ダッシュボードに表示するフローです。
 - **store-and-chart**: features を flat 出力(InfluxDB 用)、fft を series 出力(チャート用)で実行するフローです。
 - **trend**: ゆっくり上昇する値を 2 つのトピックで trend ノードに送り、debug ノードでトピックごとの value、ewma、slopePerHour、count を表示するフローです。
 
