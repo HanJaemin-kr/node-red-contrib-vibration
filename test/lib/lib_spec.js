@@ -243,6 +243,105 @@ describe('lib/zones', function () {
         (() => zones.baselineBoundaries(1, [0, 1, 2])).should.throw(/positive/);
         should(zones.validateBaseline(1, [1.5, 2, 3])).be.null();
     });
+
+    describe('classifyWithHysteresis', function () {
+        // Preset, zero A/B, baseline-relative (2 x [1.25, 1.5, 2]) and small custom boundaries.
+        const BOUNDARIES = [[1.4, 2.8, 4.5], [0, 1, 2], [2.5, 3, 4], [0.1, 0.2, 0.3]];
+        const MARGINS = [0.01, 0.05, 0.2, 0.5, 0.9];
+        const UNKNOWN = [undefined, null, '', 'E', 'a', 0, 2];
+        const zoneIndex = z => zones.ZONES.indexOf(z);
+
+        // Values on, just around and between every boundary and every threshold boundary * (1 - margin).
+        function valuesAround(b, margin) {
+            const out = [-1, 0, b[2] * 2];
+            for (const x of [...b, ...b.map(v => v * (1 - margin))]) {
+                const eps = 1e-9 * Math.max(1, x);
+                out.push(x, x - eps, x + eps, x / 2);
+            }
+            for (let i = 0; i <= 60; i++) { out.push((b[2] * 1.2 * i) / 60); }
+            return out;
+        }
+
+        function eachCase(margins, previous, fn) {
+            for (const b of BOUNDARIES) {
+                for (const m of margins) {
+                    for (const prev of previous) {
+                        for (const v of valuesAround(b, m)) { fn(v, b, prev, m); }
+                    }
+                }
+            }
+        }
+
+        function run(values, b, margin) {
+            let prev;
+            return values.map(v => (prev = zones.classifyWithHysteresis(v, b, prev, margin)));
+        }
+
+        it('equals classify with margin 0, whatever the previous zone', function () {
+            eachCase([0, ...MARGINS], [...zones.ZONES, ...UNKNOWN], (v, b, prev) => {
+                zones.classifyWithHysteresis(v, b, prev, 0).should.equal(zones.classify(v, b), `v=${v} b=${b} prev=${prev}`);
+            });
+        });
+
+        it('equals classify when the previous zone is unknown', function () {
+            eachCase(MARGINS, UNKNOWN, (v, b, prev, m) => {
+                zones.classifyWithHysteresis(v, b, prev, m).should.equal(zones.classify(v, b), `v=${v} b=${b} prev=${prev} m=${m}`);
+            });
+        });
+
+        it('moves to a worse or equal zone at once', function () {
+            eachCase(MARGINS, zones.ZONES, (v, b, prev, m) => {
+                const zone = zones.classify(v, b);
+                if (zoneIndex(zone) >= zoneIndex(prev)) {
+                    zones.classifyWithHysteresis(v, b, prev, m).should.equal(zone, `v=${v} b=${b} prev=${prev} m=${m}`);
+                }
+            });
+        });
+
+        it('stays between the classify zone and the previous zone', function () {
+            eachCase(MARGINS, zones.ZONES, (v, b, prev, m) => {
+                const lo = zoneIndex(zones.classify(v, b));
+                const got = zoneIndex(zones.classifyWithHysteresis(v, b, prev, m));
+                got.should.be.within(lo, Math.max(lo, zoneIndex(prev)), `v=${v} b=${b} prev=${prev} m=${m}`);
+            });
+        });
+
+        it('leaves a zone toward a better one only below its lower boundary * (1 - margin)', function () {
+            eachCase(MARGINS, zones.ZONES, (v, b, prev, m) => {
+                const lo = zoneIndex(zones.classify(v, b));
+                const got = zoneIndex(zones.classifyWithHysteresis(v, b, prev, m));
+                for (let j = lo + 1; j <= zoneIndex(prev); j++) {
+                    (got < j).should.equal(v < b[j - 1] * (1 - m), `v=${v} b=${b} prev=${prev} m=${m} zone ${zones.ZONES[j]}`);
+                }
+            });
+        });
+
+        it('holds zone C while a value oscillates just below the B/C boundary', function () {
+            const b = [1.4, 2.8, 4.5]; // B/C threshold with 5 %: 2.66
+            run([2.0, 2.9, 2.79, 2.81, 2.7, 2.85, 2.67, 2.66, 2.79], b, 0.05)
+                .should.eql(['B', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C']);
+            run([2.0, 2.9, 2.79, 2.65, 2.79, 2.81], b, 0.05).should.eql(['B', 'C', 'C', 'B', 'B', 'C']);
+            run([2.79, 2.81, 2.79, 2.81], b, 0).should.eql(['B', 'C', 'B', 'C']);
+        });
+
+        it('drops several zones at once when the value is far enough below', function () {
+            const b = [1.4, 2.8, 4.5];
+            zones.classifyWithHysteresis(0.5, b, 'D', 0.05).should.equal('A');
+            zones.classifyWithHysteresis(2.0, b, 'D', 0.05).should.equal('B');
+            zones.classifyWithHysteresis(2.7, b, 'D', 0.05).should.equal('C');
+            zones.classifyWithHysteresis(4.3, b, 'D', 0.05).should.equal('D');
+        });
+
+        it('rejects bad margins, values and boundaries', function () {
+            for (const bad of [NaN, Infinity, -Infinity, -0.01, 1, 1.5, '0.05', null, undefined]) {
+                (() => zones.classifyWithHysteresis(2, [1, 2, 3], 'C', bad)).should.throw(RangeError, { message: /margin/ });
+                zones.validateHysteresis(bad).should.match(/margin must be/);
+            }
+            for (const ok of [0, 0.05, 0.999]) { should(zones.validateHysteresis(ok)).be.null(); }
+            (() => zones.classifyWithHysteresis(NaN, [1, 2, 3], 'C', 0.05)).should.throw(TypeError, { message: /finite/ });
+            (() => zones.classifyWithHysteresis(1, [3, 2, 1], 'C', 0.05)).should.throw(RangeError, { message: /increasing/ });
+        });
+    });
 });
 
 describe('lib/input', function () {

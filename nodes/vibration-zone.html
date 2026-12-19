@@ -27,7 +27,8 @@
                 rab: { value: '1.25', validate: ratioValidator },
                 rbc: { value: '1.5', validate: ratioValidator },
                 rcd: { value: '2', validate: ratioValidator },
-                onlyOnChange: { value: false }
+                onlyOnChange: { value: false },
+                hysteresis: { value: '', validate: function (v) { return v === undefined || v === '' || (Number(v) >= 0 && Number(v) < 100); } }
             },
             inputs: 1,
             outputs: 1,
@@ -173,6 +174,10 @@
         <input type="checkbox" id="node-input-onlyOnChange" style="width:auto; margin:0 6px 0 0;">
         <label for="node-input-onlyOnChange" style="width:auto;">Only send when the zone changes (per msg.topic)</label>
     </div>
+    <div class="form-row">
+        <label for="node-input-hysteresis">Hysteresis</label>
+        <input type="text" id="node-input-hysteresis" placeholder="off" style="width:50px;"> % below a boundary to return to the better zone
+    </div>
     <div class="form-tips">
         <div id="vibration-zone-note"></div>
         <div id="vibration-zone-asof" style="margin-top:4px; opacity:0.7;"></div>
@@ -214,4 +219,11 @@
        <code>type: "baseline"</code>, the baseline, the ratios and whether the baseline came from the node
        or the message.</p>
     <p>A value exactly on a boundary falls into the higher zone.</p>
+    <h3>Hysteresis</h3>
+    <p>Off by default (blank or 0). Set it to a percentage from 0 up to (not including) 100 so that a value
+       hovering on a boundary does not flip zones: the node only returns to a better zone once the value is
+       below that zone's lower boundary by that percentage of the boundary. With 5 % and a B/C boundary of
+       2.8 mm/s, zone C is kept until the value is below 2.66 mm/s. Moving to a worse zone is immediate. The
+       previous zone is kept per <code>msg.topic</code> (the last 1000 topics), and the margin applies to the
+       boundaries in effect for each message.</p>
 </script>
