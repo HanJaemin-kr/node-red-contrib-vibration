@@ -28,7 +28,7 @@
                 rbc: { value: '1.5', validate: ratioValidator },
                 rcd: { value: '2', validate: ratioValidator },
                 onlyOnChange: { value: false },
-                hysteresis: { value: '', validate: function (v) { return v === '' || (Number(v) >= 0 && Number(v) < 100); } }
+                hysteresis: { value: '', validate: function (v) { return v === undefined || v === '' || (Number(v) >= 0 && Number(v) < 100); } }
             },
             inputs: 1,
             outputs: 1,
