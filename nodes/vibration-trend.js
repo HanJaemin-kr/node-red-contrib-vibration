@@ -95,8 +95,8 @@ module.exports = function (RED) {
                     result.ewma = round(result.ewma, decimals);
                     result.slopePerHour = round(result.slopePerHour, decimals);
                 }
+                RED.util.setMessageProperty(msg, output, format === 'flat' ? flatTrend(result) : result, true);
                 if (format === 'flat') { setTags(msg); }
-            RED.util.setMessageProperty(msg, output, format === 'flat' ? flatTrend(result) : result, true);
                 node.status({
                     fill: 'green', shape: 'dot',
                     text: 'ewma ' + round(result.ewma, 4) + (result.slopePerHour === null ? '' : ' | ' + round(result.slopePerHour, 4) + '/h')
