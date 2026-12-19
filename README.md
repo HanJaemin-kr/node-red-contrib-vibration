@@ -80,6 +80,9 @@ Classifies a value (usually velocity RMS) into zone **A, B, C or D**.
 Withdrawn editions are kept because many sites still write them into their specifications.
 Any preset can be overridden with custom boundaries, and `msg.boundaries` overrides them per message.
 The node can send only when the zone changes, tracked separately per `msg.topic`.
+An optional **hysteresis** (in %, off by default) stops a value on a boundary from flipping zones: the node
+returns to a better zone only once the value is below the boundary by that percentage (with 5 % and a
+boundary of 2.8 mm/s, below 2.66 mm/s). Moving to a worse zone stays immediate.
 
 For machines the standards do not cover, **Baseline-relative** mode multiplies the machine's own baseline
 (for example its velocity RMS when known to be healthy) by three ratios for A/B, B/C and C/D. With the

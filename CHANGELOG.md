@@ -17,6 +17,10 @@ All notable changes to this project are documented here. The format follows
 - `vibration-zone`: "Baseline-relative" mode: boundaries are a baseline times ratios for A/B, B/C and C/D
   (default 1.25, 1.5, 2), with the baseline set on the node or sent as `msg.baseline` (#2).
 - `fft.bandsRms`, `fft.validateBands`, `zones.baselineBoundaries`, `zones.validateBaseline` for programmatic use.
+- `vibration-zone`: optional hysteresis in % (off by default): the zone returns to a better one only once the value is
+  that far below the boundary, so a value on a boundary does not flip zones; a worse zone is entered at once. The
+  previous zone is kept per `msg.topic`. `zones.classifyWithHysteresis` and `zones.validateHysteresis` for
+  programmatic use (#39).
 - Output format option on features, fft, envelope and diagnose: **Flat numbers** writes `msg.payload` as a flat
   object of numbers (for example `peak1_freq`, `x1`, `BPFO_ratio`, `level_outer_race`) and adds
   `topic` from `msg.topic` to `msg.tags`; join them with a change node for node-red-contrib-influxdb.

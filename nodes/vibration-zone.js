@@ -1,7 +1,7 @@
 'use strict';
 
 const zones = require('../lib/zones');
-const { rememberTopic } = require('../lib/input');
+const { rememberTopic, num } = require('../lib/input');
 
 const STATUS_FILL = { A: 'green', B: 'blue', C: 'yellow', D: 'red' };
 
@@ -35,6 +35,9 @@ module.exports = function (RED) {
         const useCustom = !useBaseline && (presetId === 'custom' || config.custom === true);
         const onlyOnChange = config.onlyOnChange === true;
         const lastZone = new Map();
+        // Entered in percent; blank or 0 turns hysteresis off.
+        const margin = num(config.hysteresis, 0) / 100;
+        const hysteresisError = zones.validateHysteresis(margin) ? 'hysteresis must be from 0 up to (not including) 100 %' : null;
 
         // Resolve the configured boundaries once; report config problems at deploy time.
         let configured = null;
@@ -76,7 +79,9 @@ module.exports = function (RED) {
 
         const waitingForBaseline = useBaseline && !ratiosError && (config.baseline === '' || config.baseline == null);
 
-        if (waitingForBaseline) {
+        if (hysteresisError) {
+            node.status({ fill: 'red', shape: 'ring', text: hysteresisError });
+        } else if (waitingForBaseline) {
             node.status({ fill: 'grey', shape: 'ring', text: 'waiting for msg.baseline' });
         } else if (configError) {
             node.status({ fill: 'red', shape: 'ring', text: configError });
@@ -89,6 +94,7 @@ module.exports = function (RED) {
 
         node.on('input', function (msg, send, done) {
             try {
+                if (hysteresisError) { throw new RangeError(hysteresisError); }
                 let boundaries = configured;
                 let src = source;
                 if (msg.boundaries !== undefined) {
@@ -112,9 +118,10 @@ module.exports = function (RED) {
                 if (typeof value !== 'number' || !Number.isFinite(value)) {
                     throw new TypeError('msg.' + property + ' must be a number (velocity RMS)');
                 }
-                const zone = zones.classify(value, boundaries);
                 const key = msg.topic === undefined ? '' : String(msg.topic);
-                const changed = lastZone.get(key) !== zone;
+                const previous = lastZone.get(key);
+                const zone = zones.classifyWithHysteresis(value, boundaries, previous, margin);
+                const changed = previous !== zone;
                 rememberTopic(lastZone, key, zone);
 
                 node.status({ fill: STATUS_FILL[zone], shape: 'dot', text: zone + ': ' + value + ' ' + unit });

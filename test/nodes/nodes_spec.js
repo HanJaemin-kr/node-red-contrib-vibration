@@ -345,6 +345,52 @@ describe('vibration nodes', function () {
             got[got.length - 1].topic.should.equal('first');
         });
 
+        it('holds a zone within the hysteresis margin and sends one message per zone change', async function () {
+            // Group 2 rigid: B/C at 2.8 mm/s, so with 5 % zone C is left below 2.66.
+            const got = await classify({ onlyOnChange: true, hysteresis: '5' },
+                [2.0, 2.9, 2.79, 2.81, 2.7, 2.85, 2.67, 2.79, 2.6].map(payload => ({ topic: 'pump1', payload })));
+            got.map(m => m.zone.zone + ':' + m.zone.value).should.eql(['B:2', 'C:2.9', 'B:2.6']);
+        });
+
+        it('keeps hysteresis state per topic, also without change detection', async function () {
+            const got = await classify({ hysteresis: '5' }, [
+                { topic: 'pump1', payload: 2.9 },
+                { topic: 'pump2', payload: 2.79 },
+                { topic: 'pump1', payload: 2.79 }
+            ]);
+            got.map(m => m.topic + ':' + m.zone.zone).should.eql(['pump1:C', 'pump2:B', 'pump1:C']);
+            got[2].zone.changed.should.be.false();
+        });
+
+        it('forgets hysteresis state with the bounded topic memory', async function () {
+            const msgs = [{ topic: 'first', payload: 2.9 }];
+            for (let i = 0; i < 1000; i++) { msgs.push({ topic: 't' + i, payload: 1 }); }
+            msgs.push({ topic: 'first', payload: 2.79 });
+            const got = await classify({ hysteresis: '5' }, msgs);
+            // 'first' was forgotten after 1000 newer topics, so 2.79 is classified as if it were new
+            got[got.length - 1].zone.should.containEql({ zone: 'B', changed: true });
+        });
+
+        it('flips at every crossing without hysteresis', async function () {
+            const values = [2.79, 2.81, 2.79, 2.81];
+            for (const hysteresis of [undefined, '', '0']) {
+                const got = await classify({ onlyOnChange: true, hysteresis }, values.map(payload => ({ payload })));
+                got.map(m => m.zone.zone).should.eql(['B', 'C', 'B', 'C']);
+                await helper.unload();
+            }
+        });
+
+        it('rejects a hysteresis outside 0 to 100 %', async function () {
+            for (const hysteresis of ['100', '-1', 'abc']) {
+                await helper.load(zoneNode, flow({ hysteresis }));
+                const n1 = helper.getNode('n1');
+                const p = nextError(n1);
+                n1.receive({ payload: 1 });
+                String((await p).err).should.match(/hysteresis must be from 0 up to \(not including\) 100 %/);
+                await helper.unload();
+            }
+        });
+
         it('serves presets to the editor', async function () {
             await helper.load(zoneNode, flow({}));
             const res = await helper.request().get('/vibration-zone/presets').expect(200);
