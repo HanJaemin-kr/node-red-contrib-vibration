@@ -1,0 +1,32 @@
+<script type="text/html" data-help-name="vibration-fft">
+    <p>파형의 단측 진폭 스펙트럼(single-sided amplitude spectrum)을 계산하고 가장 큰 피크를 보고합니다.</p>
+    <h3>입력</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">number[] | TypedArray</span></dt>
+        <dd>파형 샘플 배열입니다(입력 속성은 노드 설정에서 변경할 수 있습니다).</dd>
+        <dt class="optional">sampleRate <span class="property-type">number</span></dt>
+        <dd>샘플링 주파수(Hz). 노드 설정을 덮어씁니다.</dd>
+        <dt class="optional">bands <span class="property-type">array</span></dt>
+        <dd>이 메시지에 대해 설정된 대역을 덮어씁니다:
+            <code>[{ name, fromHz, toHz }]</code> 또는 회전 속도 기준 차수(order) 대역 <code>[{ name, fromOrder, toOrder }]</code>(최대 64개). 빈 배열을 보내면 대역 출력이 비활성화됩니다.</dd>
+        <dt class="optional">rpm <span class="property-type">number</span></dt>
+        <dd>회전 속도(rpm). 차수(회전 속도 배수) 대역을 사용할 때 필수입니다.</dd>
+    </dl>
+    <h3>출력</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">object</span></dt>
+        <dd><code>sampleRate, window, nfft, resolution, peaks[{frequency, amplitude}]</code>를 반환하며,
+            전체 스펙트럼 포함 시 <code>frequencies</code> 및 <code>amplitudes</code> 배열이 추가됩니다.
+            대역이 설정된 경우 <code>bands[{name, fromHz, toHz, rms}]</code>가 포함됩니다(차수 대역은 <code>fromOrder</code>와 <code>toOrder</code>도 함께 포함).</dd>
+        <dt>payload <span class="property-type">object</span> · tags</dt>
+        <dd><i>Flat numbers</i> 형식에서는 <code>sampleRate, nfft, resolution, peak1_freq, peak1_amp, peak2_freq, …</code>가 평탄한 숫자 객체로 출력됩니다. <code>msg.tags</code>에는 <code>msg.topic</code>(string, number 또는 boolean)에서 가져온 <code>topic</code>이 설정되고 이전 태그는 유지됩니다. node-red-contrib-influxdb에 전달할 때는 change 노드로 <code>[payload, tags]</code> 형태로 묶어 사용하세요.</dd>
+        <dt>payload <span class="property-type">[{x, y}]</span></dt>
+        <dd><i>Series</i> 형식에서는 "Up to" 주파수까지 빈(bin)마다 <code>x</code>(주파수, Hz)와 <code>y</code>(진폭) 점을 출력합니다. Dashboard 2 차트에 바로 연결할 수 있습니다.</dd>
+    </dl>
+    <h3>상세 정보</h3>
+    <p>1,048,576샘플을 초과하는 입력은 거부됩니다. 상한을 늘리려면 settings.js에서 <code>vibrationMaxSamples</code>를 설정하세요.</p>
+    <p>평균(DC 성분)을 제거한 뒤 다음 2의 거듭제곱 길이로 제로 패딩합니다. 진폭은 윈도우의 코히어런트 이득(coherent gain)을 보정한 입력 단위의 피크 진폭이므로, 진폭 1의 사인파는 약 1의 피크를 보입니다.</p>
+    <p>일반 분석에는 <i>Hann</i>을 사용하고, 레코드에 정수 개의 주기가 정확히 들어 있는 경우에만 <i>Rectangular</i>를 사용하세요.</p>
+    <p>대역 RMS는 두 경계(양 끝 포함) 사이 신호 성분의 제곱평균제곱근(입력 단위)으로, 파르세발 정리(Parseval's theorem, 사각 윈도우, 평균 제거)를 이용해 스펙트럼에서 계산합니다. 따라서 대역 내 진폭 1의 사인파는 약 0.707의 RMS를 갖습니다. 이는 윈도우 설정에 영향을 받지 않습니다.
+       대역은 서로 겹칠 수 있으며, 나이퀴스트 주파수를 넘는 대역은 해당 지점에서 잘립니다. 예를 들어 회전 속도의 0.5–1.5배 같은 차수 대역은 <code>msg.rpm</code>을 이용해 Hz로 변환됩니다.</p>
+</script>

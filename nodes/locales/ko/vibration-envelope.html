@@ -1,0 +1,27 @@
+<script type="text/html" data-help-name="vibration-envelope">
+    <p>파형의 포락선 스펙트럼(envelope spectrum)을 계산합니다. 구조 공진 대역을 대역 통과 필터링하고 복조한 뒤 진폭 스펙트럼을 구합니다.
+       베어링 결함 위를 전동체가 지나갈 때처럼 반복적인 충격이 발생하면 그 반복 주파수에서 피크가 나타납니다.</p>
+    <h3>입력</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">number[] | TypedArray</span></dt>
+        <dd>파형 샘플 배열입니다(입력 속성은 노드 설정에서 변경할 수 있습니다).</dd>
+        <dt class="optional">sampleRate <span class="property-type">number</span></dt>
+        <dd>샘플링 주파수(Hz). 노드 설정을 덮어씁니다.</dd>
+        <dt class="optional">band <span class="property-type">[number, number]</span></dt>
+        <dd>대역 통과 필터 경계(Hz). 노드 설정을 덮어씁니다.</dd>
+    </dl>
+    <h3>출력</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">object</span></dt>
+        <dd><code>sampleRate, window, nfft, resolution, band, peaks[{frequency, amplitude}]</code>를 반환하며,
+            전체 스펙트럼 포함 시 <code>frequencies</code> 및 <code>amplitudes</code>가 추가됩니다.
+            대역이 나이퀴스트 주파수로 제한된 경우 <code>warnings</code>가 포함됩니다.</dd>
+        <dt>payload <span class="property-type">object</span> · tags</dt>
+        <dd><i>Flat numbers</i> 형식에서는 <code>sampleRate, nfft, resolution, bandLow, bandHigh, peak1_freq, peak1_amp, …</code>가 평탄한 숫자 객체로 출력됩니다. <code>msg.tags</code>에는 <code>msg.topic</code>(string, number 또는 boolean)에서 가져온 <code>topic</code>이 설정되고 이전 태그는 유지됩니다. node-red-contrib-influxdb에 전달할 때는 change 노드로 <code>[payload, tags]</code> 형태로 묶어 사용하세요.</dd>
+        <dt>payload <span class="property-type">[{x, y}]</span></dt>
+        <dd><i>Series</i> 형식에서는 "Up to" 주파수까지 빈(bin)마다 <code>x</code>(주파수, Hz)와 <code>y</code>(진폭) 점을 출력합니다. Dashboard 2 차트에 바로 연결할 수 있습니다.</dd>
+    </dl>
+    <h3>상세 정보</h3>
+    <p>1,048,576샘플을 초과하는 입력은 거부됩니다. 상한을 늘리려면 settings.js에서 <code>vibrationMaxSamples</code>를 설정하세요.</p>
+    <p>충격에 의해 가진되는 공진 대역을 선택하세요. 구름 베어링의 경우 보통 수 kHz 대역이며, 회전 속도와 그 저차 고조파보다 충분히 높아야 합니다.</p>
+</script>

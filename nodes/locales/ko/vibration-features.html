@@ -1,0 +1,26 @@
+<script type="text/html" data-help-name="vibration-features">
+    <p>진동 파형의 시간 영역 특징량을 계산합니다.</p>
+    <h3>입력</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">number[] | TypedArray</span></dt>
+        <dd>파형 샘플 배열입니다(입력 속성은 노드 설정에서 변경할 수 있습니다).</dd>
+        <dt class="optional">sampleRate <span class="property-type">number</span></dt>
+        <dd>샘플링 주파수(Hz). 노드 설정을 덮어씁니다. 속도 RMS 계산 시에만 필요합니다.</dd>
+    </dl>
+    <h3>출력</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">object</span></dt>
+        <dd><code>count, mean, rms, peak, peakToPeak, stdDev, crestFactor, shapeFactor,
+            impulseFactor, skewness, kurtosis</code>를 반환하며, 속도 계산이 활성화된 경우 <code>velocityRms</code>(mm/s)와
+            <code>velocityBand</code>(실제 적용된 대역)가 포함됩니다. 대역이 나이퀴스트(Nyquist) 주파수에서 잘린 경우 <code>warnings</code>(string[])가 추가됩니다.</dd>
+        <dt>payload <span class="property-type">object</span> · tags</dt>
+        <dd><i>Flat numbers</i> 형식에서는 <code>count, mean, rms, …</code>가 평탄한 숫자 객체로 출력되며, 속도 계산이 활성화되면 <code>velocityRms</code>, <code>velocityBandLow</code>, <code>velocityBandHigh</code>가 포함됩니다. <code>msg.tags</code>에는 <code>msg.topic</code>(string, number 또는 boolean)에서 가져온 <code>topic</code>이 설정되고 이전 플로우의 태그는 유지됩니다. node-red-contrib-influxdb에 전달할 때는 change 노드로 <code>[payload, tags]</code> 형태로 묶어 사용하세요.</dd>
+    </dl>
+    <h3>상세 정보</h3>
+    <p>1,048,576샘플을 초과하는 입력은 거부됩니다. 상한을 늘리려면 settings.js에서 <code>vibrationMaxSamples</code>를 설정하세요.</p>
+    <p><code>kurtosis</code>는 비초과 첨도(non-excess kurtosis)입니다. 가우시안 노이즈는 약 3, 순수 사인파는 1.5가 됩니다.
+       첨도와 크레스트 팩터(crest factor)의 상승은 구름 베어링 결함 같은 충격성 결함의 초기 징후입니다.</p>
+    <p>속도 RMS는 대역 내(기본 10–1000 Hz) 가속도 스펙트럼을 적분하여 계산하며, 대부분의 진동 심각도 기준표에서 사용하는 물리량입니다.
+       샘플링 주파수가 대역 상한의 2배보다 커야 합니다. 그렇지 않으면 대역이 나이퀴스트 주파수에서 잘리며, <code>velocityBand</code>에
+       축소된 대역이 표시되고 <code>warnings</code>가 추가되며 노드 상태가 노란색으로 바뀝니다. 대역 하한이 나이퀴스트 주파수 이상이면 오류가 발생합니다.</p>
+</script>

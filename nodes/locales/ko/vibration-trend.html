@@ -1,0 +1,25 @@
+<script type="text/html" data-help-name="vibration-trend">
+    <p>시간에 따른 수치 특징량을 추적하고 변화 속도를 보고합니다: 지수 가중 이동 평균(EWMA)과 시간당 최소제곱 기울기(slopePerHour).</p>
+    <h3>입력</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">number</span></dt>
+        <dd>추적할 값입니다. 예를 들어 features 노드의 <code>velocityRms</code> 또는 diagnose 노드의
+            <code>bearing.BPFO.ratio</code>(입력 속성을 <code>payload.velocityRms</code> 등으로 설정). 숫자 문자열도 허용됩니다.</dd>
+        <dt class="optional">topic <span class="property-type">string</span></dt>
+        <dd>각 topic마다 별도의 이력을 관리합니다.</dd>
+        <dt class="optional">timestamp <span class="property-type">number | Date | string</span></dt>
+        <dd>값의 시각(1970년 이후 밀리초, Date 객체 또는 날짜 문자열). 기본값은 메시지 도착 시각이며, 동일 topic의 이전 값보다 이전 시각일 수 없습니다.</dd>
+        <dt class="optional">reset <span class="property-type">any</span></dt>
+        <dd>설정되어 있으면 해당 메시지 topic의 이력을 초기화합니다. 메시지는 출력되지 않습니다.</dd>
+    </dl>
+    <h3>출력</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">object</span></dt>
+        <dd><code>{ value, ewma, slopePerHour, count }</code>: 현재 값, 이동 평균, 시간당 값 단위 기울기, 윈도우 내 데이터 점 수. <b>flat</b> 형식에서는 시계열 데이터베이스용으로 동일한 필드가 출력되지만, <code>slopePerHour</code>가 <code>null</code>이거나 유한하지 않으면 생략되고 topic에서 <code>msg.tags</code>가 설정됩니다.</dd>
+    </dl>
+    <h3>상세 정보</h3>
+    <p><b>윈도우(window)</b>는 최근 N개 샘플(2~10,000) 또는 분/시간 단위의 기간입니다. 기울기는 윈도우 내 점들에 대한 최소제곱 직선 적합으로 계산되며, 서로 다른 시각의 점이 2개 이상 모이기 전까지는 <code>null</code>입니다.</p>
+    <p><b>EWMA</b>는 <code>alpha &times; value + (1 &minus; alpha) &times; previous</code>로 계산되며, 윈도우뿐 아니라 마지막 초기화 이후의 모든 값을 반영합니다. alpha가 1이면 입력을 그대로 따르고, 작을수록 더 강하게 평활화됩니다.</p>
+    <p><b>Keep the history in the node context</b>를 켜면 각 topic의 데이터 점이 노드 컨텍스트의 <code>trend</code> 아래에 저장되므로, settings.js(<code>contextStorage</code>)에서 영구 컨텍스트 저장소가 기본값인 경우 재시작 후에도 이력이 유지됩니다. 기본 메모리 저장소에서는 재시작 시 이력이 사라집니다.</p>
+    <p>최대 1,000개의 topic을 추적하며, 특정 topic을 삭제하려면 <code>msg.reset</code>을 보내세요.</p>
+</script>

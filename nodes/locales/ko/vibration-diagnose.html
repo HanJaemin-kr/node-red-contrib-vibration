@@ -1,0 +1,49 @@
+<script type="text/html" data-help-name="vibration-diagnose">
+    <p>진동 파형(가속도, 속도 또는 변위)에서 결함 원인 지표를 산출합니다: 축 회전 속도, 1X/2X/3X 성분 크기,
+       포락선 스펙트럼의 구름 베어링 결함 주파수 및 선택적 규칙 기반 진단 결과.</p>
+    <h3>입력</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">number[] | TypedArray</span></dt>
+        <dd>설정한 입력 단위의 파형 샘플 배열입니다(입력 속성은 노드 설정에서 변경할 수 있습니다).</dd>
+        <dt class="optional">sampleRate <span class="property-type">number</span></dt>
+        <dd>샘플링 주파수(Hz). 노드 설정을 덮어씁니다.</dd>
+        <dt class="optional">rpm <span class="property-type">number</span></dt>
+        <dd>실측 축 회전 속도(rpm). 값이 주어지면 속도 추정을 건너뜁니다.</dd>
+        <dt class="optional">band <span class="property-type">[number, number]</span></dt>
+        <dd>포락선 대역 <code>[low, high]</code>(Hz). 노드 대역 설정을 덮어씁니다.</dd>
+        <dt class="optional">bearing <span class="property-type">object</span></dt>
+        <dd>베어링 설정을 덮어씁니다: <code>{balls, ballDiameter, pitchDiameter, contactAngle}</code>
+            또는 <code>{bpfo, bpfi, bsf, ftf}</code>(차수, 축 회전 속도의 배수).</dd>
+    </dl>
+    <h3>출력</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">object</span></dt>
+        <dd>
+            <ul>
+                <li><code>speed {hz, rpm, source}</code> — <code>source</code>는 <code>msg</code>, <code>estimated</code> 또는 <code>nominal</code></li>
+                <li><code>shaft {x1, x2, x3, x2_x1}</code>(mm/s RMS)</li>
+                <li><code>bearing {BPFO, BPFI, BSF, FTF}</code> — 각각 <code>{order, freq, amp, ratio, harmonics}</code> 또는 <code>null</code></li>
+                <li><code>envelope {band, peaks[{frequency, order, amplitude}]}</code></li>
+                <li>진단 결과(findings)가 켜져 있을 때 <code>findings[{fault, confidence, evidence}]</code></li>
+                <li>진단 결과가 켜져 있을 때 <code>changed</code>(boolean): 동일 <code>msg.topic</code>의 이전 메시지와 진단 결과 집합이 다르면 true(첫 메시지는 항상 true)</li>
+                <li>분석 품질이 저하된 경우 <code>warnings[]</code></li>
+            </ul>
+        </dd>
+        <dt>payload <span class="property-type">object</span> · tags</dt>
+        <dd><i>Flat numbers</i> 형식에서는 <code>speedHz, speedRpm, x1, x2, x3, x2_x1, bandLow, bandHigh, envPeak1_freq, envPeak1_order, envPeak1_amp, …, BPFO_ratio, BPFO_amp, BPFO_harmonics, …, level_outer_race, …, findingCount, worstLevel</code>이 평탄한 숫자 객체로 출력됩니다. 수준은 0(없음), 1(보통), 2(높음)입니다. <code>msg.tags</code>에는 <code>msg.topic</code>(string, number 또는 boolean)에서 가져온 <code>topic</code>이 설정되고 이전 태그는 유지됩니다. node-red-contrib-influxdb에는 change 노드로 <code>[payload, tags]</code>를 묶어 전달하세요.</dd>
+    </dl>
+    <p><strong>Only send when findings change</strong> 옵션을 켜면 매 메시지마다 노드 상태를 갱신하되 <code>changed</code>가 true일 때만 메시지를 출력합니다. 최근 1000개 topic을 기억하며, 그 밖으로 밀려난 topic은 다시 변경된 것으로 취급됩니다.</p>
+    <h3>입력 단위</h3>
+    <p>가속도(g, m/s²), 속도(mm/s, in/s) 또는 변위(µm, mil; 1 mil = 25.4 µm)를 지원합니다. 입력 단위와 관계없이 축 성분 크기는 항상 mm/s RMS로 보고됩니다.
+       포락선 분석은 가속도 입력에서 가장 잘 동작합니다. 속도 입력은 베어링 충격에 덜 민감하며, 변위 입력에서는 베어링 지표를 신뢰할 수 없으므로 베어링 진단 결과가 생성되지 않습니다(불평형과 축 정렬 불량은 계속 판정됩니다). 두 경우 모두 <code>warnings</code>에 항목이 추가됩니다.</p>
+    <h3>상태 표시</h3>
+    <p>상태는 가장 심각한 진단 결과(빨간색 높음, 노란색 보통, 녹색 정상)를 점(dot)으로 표시합니다. 분석 중 경고가 발생하면 고리(ring)로 바뀌며 텍스트 끝에 경고 수가 붙고, 자세한 내용은 <code>payload.warnings</code>에 담깁니다. 진단 결과가 꺼져 있으면 항상 회색 고리로 표시됩니다.</p>
+    <h3>상세 정보</h3>
+    <p>1,048,576샘플을 초과하는 입력은 거부됩니다. 상한을 늘리려면 settings.js에서 <code>vibrationMaxSamples</code>를 설정하세요.</p>
+    <p><code>msg.rpm</code>이 없으면 정격 회전 속도(nominal speed) 허용 오차 범위에서 1X 피크를 찾고, 두드러진 피크가 없으면 경고와 함께 정격 속도로 대체합니다.</p>
+    <p><code>ratio</code>는 해당 주파수의 진폭을 주변 중앙값으로 나눈 값이며, <code>harmonics</code>는 비율이 임계값에 도달한 연속 배수의 개수입니다.
+       베어링 진단 결과에는 최소 1x와 2x가 필요하며, 3개 이상의 고조파 또는 1X 측대파(sideband)를 동반한 내륜 결함 주파수가 나타나면 높은 신뢰도가 부여됩니다.
+       불평형(1X 우세)과 정렬 불량(강한 2X)은 축 최소 기준값을 사용합니다.</p>
+    <p>단일 축 센서만으로는 불평형과 다른 1X 원인을 구분할 수 없으며, 기본 임계값은 출발점일 뿐이므로 현장의 정상 설비와 결함 설비 데이터를 기준으로 조정하세요.
+       BSF는 1x 볼 자전 주파수(ball spin) 관례를 사용하며, 일부 카탈로그에서는 그 2배 값을 기재합니다.</p>
+</script>
