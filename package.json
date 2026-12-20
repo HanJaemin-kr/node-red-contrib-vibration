@@ -1,6 +1,6 @@
 {
   "name": "node-red-contrib-vibration",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Node-RED nodes for machine vibration analysis: time-domain features, FFT and envelope spectra, bearing and shaft fault indicators, and configurable severity zones (ISO 10816/20816 presets)",
   "main": "index.js",
   "scripts": {
