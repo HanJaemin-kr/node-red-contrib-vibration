@@ -1,0 +1,49 @@
+<script type="text/html" data-help-name="vibration-diagnose">
+    <p>振動波形（加速度、速度または変位）から故障原因の指標を算出します: 軸回転速度、1X/2X/3X 成分、
+       エンベロープスペクトル上の転がり軸受欠陥周波数、および任意のルールベース診断結果。</p>
+    <h3>入力</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">number[] | TypedArray</span></dt>
+        <dd>設定された入力単位の波形サンプル配列です（入力プロパティはノード設定で変更できます）。</dd>
+        <dt class="optional">sampleRate <span class="property-type">number</span></dt>
+        <dd>サンプリング周波数（Hz）。ノード設定を上書きします。</dd>
+        <dt class="optional">rpm <span class="property-type">number</span></dt>
+        <dd>実測の軸回転速度（rpm）。指定された場合は回転速度の推定をスキップします。</dd>
+        <dt class="optional">band <span class="property-type">[number, number]</span></dt>
+        <dd>エンベロープ帯域 <code>[low, high]</code>（Hz）。ノードの帯域設定を上書きします。</dd>
+        <dt class="optional">bearing <span class="property-type">object</span></dt>
+        <dd>軸受設定を上書きします: <code>{balls, ballDiameter, pitchDiameter, contactAngle}</code>
+            または <code>{bpfo, bpfi, bsf, ftf}</code>（次数、軸回転速度の倍数）。</dd>
+    </dl>
+    <h3>出力</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">object</span></dt>
+        <dd>
+            <ul>
+                <li><code>speed {hz, rpm, source}</code> — <code>source</code> は <code>msg</code>、<code>estimated</code> または <code>nominal</code></li>
+                <li><code>shaft {x1, x2, x3, x2_x1}</code>（mm/s RMS）</li>
+                <li><code>bearing {BPFO, BPFI, BSF, FTF}</code> — 各項目は <code>{order, freq, amp, ratio, harmonics}</code> または <code>null</code></li>
+                <li><code>envelope {band, peaks[{frequency, order, amplitude}]}</code></li>
+                <li>診断結果（findings）が有効な場合は <code>findings[{fault, confidence, evidence}]</code></li>
+                <li>診断結果が有効な場合は <code>changed</code>（boolean）: 同一 <code>msg.topic</code> の前回メッセージと診断結果の集合が異なれば true（初回は常に true）</li>
+                <li>解析品質が低下した場合は <code>warnings[]</code></li>
+            </ul>
+        </dd>
+        <dt>payload <span class="property-type">object</span> · tags</dt>
+        <dd><i>Flat numbers</i> 形式では <code>speedHz, speedRpm, x1, x2, x3, x2_x1, bandLow, bandHigh, envPeak1_freq, envPeak1_order, envPeak1_amp, …, BPFO_ratio, BPFO_amp, BPFO_harmonics, …, level_outer_race, …, findingCount, worstLevel</code> をフラットな数値オブジェクトとして出力します。レベルは 0（なし）、1（中）、2（高）です。<code>msg.tags</code> には <code>msg.topic</code>（string、number または boolean）から <code>topic</code> が設定され、上流のタグも保持されます。node-red-contrib-influxdb には change ノードで <code>[payload, tags]</code> にまとめて渡してください。</dd>
+    </dl>
+    <p><strong>Only send when findings change</strong> を有効にすると、すべてのメッセージでステータスを更新しつつ <code>changed</code> が true のときだけメッセージを送信します。直近 1000 件の topic を記憶し、それより古くなって破棄された topic は再び変化ありとみなされます。</p>
+    <h3>入力単位</h3>
+    <p>加速度（g、m/s²）、速度（mm/s、in/s）または変位（µm、mil; 1 mil = 25.4 µm）に対応します。入力単位に関わらず、軸成分は常に mm/s RMS で報告されます。
+       エンベロープ解析は加速度入力で最も精度が高く、速度入力では軸受衝撃に対する感度が下がります。変位入力では軸受指標の信頼性が低いため軸受診断結果は生成されません（アンバランスとミスアライメントは引き続き判定されます）。いずれの場合も <code>warnings</code> に項目が追加されます。</p>
+    <h3>ステータス</h3>
+    <p>ステータスは最も深刻な診断結果（赤: 高、黄: 中、緑: 正常）を点（dot）で表示します。解析で警告が発生した場合はリング（ring）になり、テキスト末尾に警告件数が表示されます（詳細は <code>payload.warnings</code>）。診断結果が無効な場合は常に灰色のリングになります。</p>
+    <h3>詳細</h3>
+    <p>1,048,576 サンプルを超える入力は拒否されます。上限を上げるには settings.js で <code>vibrationMaxSamples</code> を設定してください。</p>
+    <p><code>msg.rpm</code> が未指定の場合、定格回転速度（nominal speed）の許容範囲内から 1X ピークを探索し、顕著なピークが見つからない場合は警告付きで定格速度にフォールバックします。</p>
+    <p><code>ratio</code> は対象周波数の振幅を周辺の中央値で割った比、<code>harmonics</code> はその比がしきい値に達する連続高調波の数です。
+       軸受の診断結果には少なくとも 1x と 2x が必要で、3 次以上の高調波、または 1X 側帯波を伴う内輪欠陥周波数がある場合は高信頼度となります。
+       アンバランス（1X 卓越）とミスアライメント（強い 2X）には軸最小レベルしきい値が適用されます。</p>
+    <p>単軸センサのみではアンバランスと他の 1X 要因を区別できず、デフォルトしきい値は出発点に過ぎないため、現場の正常機・異常機データに合わせて調整してください。
+       BSF は 1x 転動体自転周波数（ball spin）の定義を使用しており、カタログによってはその 2 倍の値が記載されている場合があります。</p>
+</script>

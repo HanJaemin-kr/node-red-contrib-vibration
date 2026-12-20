@@ -1,0 +1,32 @@
+<script type="text/html" data-help-name="vibration-fft">
+    <p>波形の片側振幅スペクトル（single-sided amplitude spectrum）を計算し、上位のピークを報告します。</p>
+    <h3>入力</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">number[] | TypedArray</span></dt>
+        <dd>波形のサンプル配列です（入力プロパティはノード設定で変更できます）。</dd>
+        <dt class="optional">sampleRate <span class="property-type">number</span></dt>
+        <dd>サンプリング周波数（Hz）。ノード設定を上書きします。</dd>
+        <dt class="optional">bands <span class="property-type">array</span></dt>
+        <dd>このメッセージに対する帯域設定を上書きします:
+            <code>[{ name, fromHz, toHz }]</code>、または回転速度基準の次数帯域 <code>[{ name, fromOrder, toOrder }]</code>（最大 64 帯域）。空配列を指定すると帯域出力を無効化します。</dd>
+        <dt class="optional">rpm <span class="property-type">number</span></dt>
+        <dd>回転速度（rpm）。帯域を次数（回転速度の倍数）で指定する場合に必須です。</dd>
+    </dl>
+    <h3>出力</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">object</span></dt>
+        <dd><code>sampleRate, window, nfft, resolution, peaks[{frequency, amplitude}]</code> を出力し、
+            全スペクトル出力が有効な場合は <code>frequencies</code> と <code>amplitudes</code> の配列が追加されます。
+            帯域が設定されている場合は <code>bands[{name, fromHz, toHz, rms}]</code> も含まれます（次数帯域では <code>fromOrder</code> と <code>toOrder</code> も付与されます）。</dd>
+        <dt>payload <span class="property-type">object</span> · tags</dt>
+        <dd><i>Flat numbers</i> 形式では <code>sampleRate, nfft, resolution, peak1_freq, peak1_amp, peak2_freq, …</code> をフラットな数値オブジェクトとして出力します。<code>msg.tags</code> には <code>msg.topic</code>（string、number または boolean）から <code>topic</code> が設定され、上流のタグも保持されます。node-red-contrib-influxdb には change ノードで <code>[payload, tags]</code> にまとめて渡してください。</dd>
+        <dt>payload <span class="property-type">[{x, y}]</span></dt>
+        <dd><i>Series</i> 形式では "Up to" 周波数までの各ビンについて <code>x</code>（周波数 Hz）と <code>y</code>（振幅）の点配列を出力します。Dashboard 2 チャートにそのまま接続できます。</dd>
+    </dl>
+    <h3>詳細</h3>
+    <p>1,048,576 サンプルを超える入力は拒否されます。上限を上げるには settings.js で <code>vibrationMaxSamples</code> を設定してください。</p>
+    <p>平均値（直流成分）を除去し、次の 2 のべき乗長までゼロパディングを行います。振幅は窓関数のコヒーレントゲインを補正した入力単位のピーク振幅であるため、振幅 1 の正弦波は約 1 のピークを示します。</p>
+    <p>一般解析には <i>Hann</i> を使用し、レコード長に整数周期が厳密に含まれる場合にのみ <i>Rectangular</i> を使用してください。</p>
+    <p>帯域 RMS は両端を含む帯域内の信号成分の実効値（入力単位）であり、パーセバルの定理（矩形窓、平均除去）を用いてスペクトルから計算します。したがって帯域内の振幅 1 の正弦波の RMS は約 0.707 となり、窓関数の設定に依存しません。
+       帯域同士は重複でき、ナイキスト周波数を超える帯域はそこで切り詰められます。たとえば回転速度の 0.5–1.5 倍といった次数帯域は <code>msg.rpm</code> を用いて Hz に変換されます。</p>
+</script>

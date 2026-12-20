@@ -1,0 +1,25 @@
+<script type="text/html" data-help-name="vibration-trend">
+    <p>数値特徴量の時間推移を追跡し、変化の速さを報告します: 指数加重移動平均（EWMA）と時間当たりの最小二乗傾き（slopePerHour）。</p>
+    <h3>入力</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">number</span></dt>
+        <dd>追跡する値です（例: features ノードの <code>velocityRms</code> や diagnose ノードの
+            <code>bearing.BPFO.ratio</code>。入力プロパティに <code>payload.velocityRms</code> などを設定）。数値文字列も受け付けます。</dd>
+        <dt class="optional">topic <span class="property-type">string</span></dt>
+        <dd>topic ごとに独立した履歴を保持します。</dd>
+        <dt class="optional">timestamp <span class="property-type">number | Date | string</span></dt>
+        <dd>値の時刻（1970 年からのミリ秒、Date または日時文字列）。省略時はメッセージ到着時刻が使われます。同一 topic の前回値より過去の時刻は指定できません。</dd>
+        <dt class="optional">reset <span class="property-type">any</span></dt>
+        <dd>設定されている場合、そのメッセージの topic の履歴を消去します。メッセージは送信されません。</dd>
+    </dl>
+    <h3>出力</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">object</span></dt>
+        <dd><code>{ value, ewma, slopePerHour, count }</code>: 現在値、移動平均、1 時間当たりの値単位の傾き、ウィンドウ内のデータ点数。<b>flat</b> 形式では時系列データベース向けに同じフィールドを出力しますが、<code>slopePerHour</code> が <code>null</code> または有限値でない間は省略され、topic から <code>msg.tags</code> が設定されます。</dd>
+    </dl>
+    <h3>詳細</h3>
+    <p><b>ウィンドウ（window）</b>は直近 N サンプル（2〜10,000）または分・時間単位の期間で指定します。傾きはウィンドウ内の点に対する最小二乗回帰で求められ、異なる時刻の点が 2 点以上揃うまでは <code>null</code> です。</p>
+    <p><b>EWMA</b> は <code>alpha &times; value + (1 &minus; alpha) &times; previous</code> で計算され、ウィンドウ内だけでなく最後のリセット以降のすべての値を反映します。alpha が 1 のときは入力にそのまま追従し、小さいほど強く平滑化されます。</p>
+    <p><b>Keep the history in the node context</b> を有効にすると、各 topic の点がノードコンテキストの <code>trend</code> に保存されるため、settings.js（<code>contextStorage</code>）で永続コンテキストストアをデフォルトにしている場合は再起動後も履歴が保持されます。デフォルトのインメモリストアでは再起動時に履歴が失われます。</p>
+    <p>最大 1,000 件の topic を追跡します。不要な topic を削除するには <code>msg.reset</code> を送信してください。</p>
+</script>

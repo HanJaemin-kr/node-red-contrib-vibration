@@ -1,0 +1,26 @@
+<script type="text/html" data-help-name="vibration-features">
+    <p>振動波形の時間領域特徴量を計算します。</p>
+    <h3>入力</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">number[] | TypedArray</span></dt>
+        <dd>波形のサンプル配列です（入力プロパティはノード設定で変更できます）。</dd>
+        <dt class="optional">sampleRate <span class="property-type">number</span></dt>
+        <dd>サンプリング周波数（Hz）。ノード設定を上書きします。速度 RMS を計算する場合にのみ必要です。</dd>
+    </dl>
+    <h3>出力</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">object</span></dt>
+        <dd><code>count, mean, rms, peak, peakToPeak, stdDev, crestFactor, shapeFactor,
+            impulseFactor, skewness, kurtosis</code> を出力します。速度計算が有効な場合は <code>velocityRms</code>（mm/s）と
+            <code>velocityBand</code>（実際に使用された帯域）、帯域がナイキスト周波数で制限された場合は <code>warnings</code>（string[]）も含まれます。</dd>
+        <dt>payload <span class="property-type">object</span> · tags</dt>
+        <dd><i>Flat numbers</i> 形式では <code>count, mean, rms, …</code> をフラットな数値オブジェクトとして出力し、速度計算が有効な場合は <code>velocityRms</code>、<code>velocityBandLow</code>、<code>velocityBandHigh</code> を含みます。<code>msg.tags</code> には <code>msg.topic</code>（string、number または boolean）から <code>topic</code> が設定され、上流で設定されたタグも保持されます。node-red-contrib-influxdb に渡す場合は change ノードで <code>[payload, tags]</code> にまとめてください。</dd>
+    </dl>
+    <h3>詳細</h3>
+    <p>1,048,576 サンプルを超える入力は拒否されます。上限を上げるには settings.js で <code>vibrationMaxSamples</code> を設定してください。</p>
+    <p><code>kurtosis</code> は非超過尖度（non-excess kurtosis）です。ガウス雑音では約 3、純粋な正弦波では 1.5 になります。
+       尖度とクレストファクタの上昇は、転がり軸受の損傷など衝撃性異常の初期兆候です。</p>
+    <p>速度 RMS は帯域内（デフォルト 10–1000 Hz）の加速度スペクトルを積分して算出され、多くの振動シビアリティ基準表で用いられる指標です。
+       サンプリング周波数が帯域上限の 2 倍より大きいことを確認してください。そうでない場合、帯域はナイキスト周波数で切り詰められ、<code>velocityBand</code> に
+       狭い帯域が記録され、出力に <code>warnings</code> が追加されてステータスが黄色になります。帯域下限がナイキスト周波数以上の場合はエラーになります。</p>
+</script>

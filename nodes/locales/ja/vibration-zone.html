@@ -1,0 +1,35 @@
+<script type="text/html" data-help-name="vibration-zone">
+    <p>振動シビアリティ値（通常は mm/s 単位の速度 RMS）をゾーン A、B、C、D に分類します。</p>
+    <h3>入力</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">number</span></dt>
+        <dd>分類対象の値です（プロパティは設定可能。例: <i>features</i> ノード出力の <code>payload.velocityRms</code>）。</dd>
+        <dt class="optional">boundaries <span class="property-type">number[3]</span></dt>
+        <dd>このメッセージに対する境界値を上書きします: <code>[A/B, B/C, C/D]</code>。</dd>
+        <dt class="optional">baseline <span class="property-type">number</span></dt>
+        <dd>Baseline-relative モード専用: このメッセージの基準値（baseline）でノード設定を上書きします。</dd>
+    </dl>
+    <h3>出力</h3>
+    <dl class="message-properties">
+        <dt>zone <span class="property-type">object</span></dt>
+        <dd><code>zone</code>（"A"–"D"）、<code>value</code>、<code>unit</code>、<code>boundaries</code>、
+            <code>changed</code>（同一 topic の前回メッセージからゾーンが変化したか。直近 1000 件の topic を保持）、
+            <code>source</code>（境界値の出所）を含みます。</dd>
+    </dl>
+    <h3>プリセット</h3>
+    <p>プリセットには、一部の現場で引き続き参照されている廃止版を含め、対象規格に関して業界文献で広く引用されている境界値が収められています。
+       これらは参考用の推奨値としてのみ提供されており、規格本文から転載したものではなく、規格原文との照合検証も行われていません。
+       お手元の規格書や現場の警報基準と照らし合わせて確認するか、独自のカスタム境界値を入力してください。</p>
+    <h3>ベースライン相対（Baseline-relative）</h3>
+    <p>規格の対象外となる機械には <i>Baseline-relative</i> を選択してください。境界値は機械固有の基準値（例: 正常時の速度 RMS）に
+       3 つの倍率 A/B、B/C、C/D を乗じて決まります。基準値 2 mm/s、デフォルト倍率 1.25、1.5、2 の場合、境界値は 2.5、3、4 mm/s となり、
+       基準値の 1.5 倍で警告（ゾーン C）、2 倍で警報（ゾーン D）となります。デフォルト倍率は出発点であり規格値ではないため、現場の方針に合わせて調整してください。
+       ノード設定の基準値を空にするとメッセージごとに <code>msg.baseline</code> で渡すことができ、<code>source</code> には <code>type: "baseline"</code>、
+       基準値、倍率、および基準値がノード設定とメッセージのどちらに由来するかが記録されます。</p>
+    <p>境界値とちょうど等しい値は、より厳しい（上位の）ゾーンに分類されます。</p>
+    <h3>ヒステリシス（Hysteresis）</h3>
+    <p>デフォルトは無効（空欄または 0）です。境界付近で値が揺れた際にゾーンが頻繁に切り替わらないよう、0 以上 100 未満のパーセンテージを設定できます。
+       より良好なゾーンへ復帰するには、そのゾーンの下限境界から設定パーセンテージ分だけ下回る必要があります。たとえば 5% で B/C 境界が 2.8 mm/s の場合、
+       値が 2.66 mm/s 未満になるまでゾーン C が維持されます。より悪いゾーンへの移行は即座に行われます。前回のゾーンは <code>msg.topic</code> ごとに保持され
+       （直近 1000 件の topic）、マージンは各メッセージに適用される境界値に対して計算されます。</p>
+</script>
