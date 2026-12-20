@@ -138,7 +138,7 @@ msg.bands = [
 数値の特徴量を時間の経過とともに追跡し、変化の速さを報告します。例えば `features` の `velocityRms` や `diagnose` の `bearing.BPFO.ratio` です(入力プロパティに `payload.velocityRms` を設定)。履歴は `msg.topic` ごとに保持されます。出力は `msg.payload = { value, ewma, slopePerHour, count }` です。
 
 - `ewma` は指数加重移動平均です(平滑化係数 0〜1、既定 0.2)。
-- `slopePerHour` は、直近 N サンプルまたは分・時間単位の時間範囲のウィンドウに対する、1時間あたりの値の単位での最小二乗法による傾きです。ウィンドウ内に時刻の異なる点が2つ入るまでは `null` です。
+- `slopePerHour` は、直近 N サンプルまたは分・時間単位の時間範囲のウィンドウに対する、1時間あたりの値の単位での最小二乗法による傾きです。ウィンドウ内に時刻の異なる点が2つ入るまでは `null` です。**flat** 形式では、`null` または有限の数でない間は `slopePerHour` を出力しません。
 - `msg.timestamp`(ミリ秒、Date、または日付文字列)で値の時刻を指定できます。指定しない場合は到着時刻が使われます。`msg.reset` でそのトピックの履歴を消去します。
 
 再起動後も履歴を保持するには、「Keep the history in the node context」を有効にし、永続化されるコンテキストストア(`settings.js` の `contextStorage`)を使ってください。既定のメモリ内ストアでは再起動時に失われます。
@@ -153,7 +153,7 @@ vibrationMaxSamples: 2097152,
 
 ### 結果の保存とチャート表示
 
-`features`、`fft`、`envelope`、`diagnose` には Format オプションがあります(既定は object で、従来どおりです)。
+`features`、`fft`、`envelope`、`diagnose`、`trend` には Format オプションがあります(既定は object で、従来どおりです)。
 
 - **Flat numbers**: `msg.payload` を数値だけのフラットなオブジェクトとして書き出します。例えば `rms`、`peak1_freq`、`peak1_amp`、`x1`、`BPFO_ratio`、そして `diagnose` では `level_outer_race` のような `level_<fault>`(0: なし、1: medium、2: high)と `worstLevel` です。`msg.tags` には `msg.topic`(文字列、数値、真偽値)から `topic` が入り、フローで先に設定されたタグは保持されます。[node-red-contrib-influxdb](https://flows.nodered.org/node/node-red-contrib-influxdb) で使う場合は、change ノードで結合し(`msg.payload` = JSONata `[payload, tags]`)、influxdb out ノードに接続してください。
 - **Series**(`fft` と `envelope`): `[{ x: frequency, y: amplitude }]` を書き出します。「Up to」周波数で制限され、Dashboard 2 のチャート用です。

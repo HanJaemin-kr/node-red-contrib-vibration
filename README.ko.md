@@ -142,7 +142,8 @@ msg.bands = [
 
 - `ewma`: 지수가중이동평균(평활 계수 0 초과 1 이하, 기본 0.2)
 - `slopePerHour`: 최근 N개 샘플 또는 지정한 시간(분, 시간) 구간의 점들에 대한 최소제곱 기울기이며, 단위는 시간당
-  값의 변화량입니다. 시간이 서로 다른 점이 2개 모일 때까지는 `null`입니다.
+  값의 변화량입니다. 시간이 서로 다른 점이 2개 모일 때까지는 `null`입니다. **flat** 형식에서는 `null`이거나 유한한 수가
+  아닌 동안 `slopePerHour`를 출력에서 뺍니다.
 - `msg.timestamp`(밀리초, Date, 날짜 문자열)로 값의 시각을 지정할 수 있고, 없으면 메시지가 도착한 시각을 씁니다.
   `msg.reset`을 보내면 해당 토픽의 이력을 지웁니다.
 
@@ -159,7 +160,7 @@ vibrationMaxSamples: 2097152,
 
 ### 결과 저장과 차트
 
-features, fft, envelope, diagnose 노드에는 **Format** 옵션이 있습니다(기본값은 기존과 같은 object).
+features, fft, envelope, diagnose, trend 노드에는 **Format** 옵션이 있습니다(기본값은 기존과 같은 object).
 
 - **Flat numbers**: `msg.payload`를 숫자만 담은 평평한 객체로 내보냅니다. 예: `rms`, `peak1_freq`, `peak1_amp`,
   `x1`, `BPFO_ratio`. diagnose는 `level_outer_race` 같은 고장별 `level_<fault>`(0 없음, 1 medium, 2 high)와
