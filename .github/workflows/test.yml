@@ -27,6 +27,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      - run: npm run test:types
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
       - name: Check package contents
