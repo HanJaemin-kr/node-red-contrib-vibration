@@ -87,7 +87,12 @@ export namespace fft {
         fmax: number | null | undefined,
         sampleRate: number
     ): { band: [number, number]; warnings: string[] };
-    function velocityRmsFromAcceleration(samples: Samples, sampleRate: number, opts?: BandRmsOptions): number;
+    interface AccelerationRmsOptions {
+        unit?: 'g' | 'm/s2';
+        fmin?: number;
+        fmax?: number;
+    }
+    function velocityRmsFromAcceleration(samples: Samples, sampleRate: number, opts?: AccelerationRmsOptions): number;
 }
 
 export type Zone = 'A' | 'B' | 'C' | 'D';
@@ -98,7 +103,7 @@ export namespace zones {
     interface PresetClass {
         id: string;
         label: string;
-        boundaries: number[];
+        boundaries: number[] | null;
     }
     interface Preset {
         id: string;
@@ -205,7 +210,7 @@ export namespace decode {
         maxLength?: number;
     }
     /** Decode a binary waveform into an array of numbers. */
-    function decode(data: ArrayBuffer | ArrayBufferView, opts?: DecodeOptions): number[];
+    function decode(data: ArrayBuffer | Uint8Array, opts?: DecodeOptions): number[];
 }
 
 export namespace velocity {
