@@ -8,6 +8,8 @@ const rms: number = f.rms;
 
 const spec: vib.Spectrum = vib.fft.spectrum(signal, 1024, { window: 'hann' });
 const top: vib.Peak[] = vib.fft.peaks(spec, 3);
+const interpolated: vib.Peak = vib.fft.interpolatePeak(spec, 50);
+const velocityBand: { band: [number, number]; warnings: string[] } = vib.fft.resolveVelocityBand(undefined, 1000, 1024);
 const bands: vib.fft.BandResult[] = vib.fft.bandsRms(signal, 1024, [{ name: 'low', fromHz: 10, toHz: 100 }]);
 
 const v: { rms: number; band: number[]; warnings: string[] } = vib.velocity.velocityRms(signal, 1024, { unit: 'g' });
@@ -23,4 +25,7 @@ const decoded: number[] = vib.decode.decode(new Uint8Array(8), { type: 'int16' }
 const t = new vib.trend.Trend({ maxPoints: 10 });
 const point: vib.trend.TrendPoint = t.push(1.2, 0);
 
-export { rms, top, bands, held, env, orders, diag, decoded, point };
+const state: vib.trend.TrendState = t.toJSON();
+const restored: vib.trend.Trend = vib.trend.Trend.fromJSON(state, { maxPoints: 10 });
+
+export { rms, top, interpolated, velocityBand, bands, held, env, orders, diag, decoded, point, restored };
