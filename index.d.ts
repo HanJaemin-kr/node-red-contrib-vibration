@@ -56,7 +56,7 @@ export namespace fft {
     /** Single-sided amplitude spectrum (peak amplitude per bin, in input units). */
     function spectrum(samples: Samples, sampleRate: number, opts?: SpectrumOptions): Spectrum;
     function peaks(spec: Spectrum, count?: number, opts?: { minFrequency?: number }): Peak[];
-    function interpolatePeak(spec: Spectrum, k: number): number;
+    function interpolatePeak(spec: Spectrum, k: number): Peak;
     interface BandRmsOptions {
         fmin?: number;
         fmax?: number;
@@ -82,7 +82,11 @@ export namespace fft {
     /** Returns null when valid, or an error message. */
     function validateBands(bands: unknown): string | null;
     function bandsRms(samples: Samples, sampleRate: number, bands: Band[], opts?: { shaftHz?: number }): BandResult[];
-    function resolveVelocityBand(fmin: number | undefined, fmax: number | undefined, sampleRate: number): number[];
+    function resolveVelocityBand(
+        fmin: number | null | undefined,
+        fmax: number | null | undefined,
+        sampleRate: number
+    ): { band: [number, number]; warnings: string[] };
     function velocityRmsFromAcceleration(samples: Samples, sampleRate: number, opts?: BandRmsOptions): number;
 }
 
@@ -229,8 +233,15 @@ export namespace trend {
         slopePerHour: number | null;
         count: number;
     }
+    interface TrendState {
+        ewma: number | null;
+        times: number[];
+        values: number[];
+    }
     class Trend {
         constructor(opts?: TrendOptions);
+        /** Restore serialized state, or return an empty trend if the state is invalid. */
+        static fromJSON(data: unknown, opts?: TrendOptions): Trend;
         maxPoints: number;
         maxAgeMs: number;
         alpha: number;
@@ -240,6 +251,6 @@ export namespace trend {
         reset(): void;
         push(value: number, timeMs: number): TrendPoint;
         slopePerHour(): number | null;
-        toJSON(): Record<string, unknown>;
+        toJSON(): TrendState;
     }
 }
