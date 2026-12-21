@@ -12,15 +12,30 @@ const interpolated: vib.Peak = vib.fft.interpolatePeak(spec, 50);
 const velocityBand: { band: [number, number]; warnings: string[] } = vib.fft.resolveVelocityBand(undefined, 1000, 1024);
 const bands: vib.fft.BandResult[] = vib.fft.bandsRms(signal, 1024, [{ name: 'low', fromHz: 10, toHz: 100 }]);
 
+const accelerationRms: number = vib.fft.velocityRmsFromAcceleration(signal, 1024, { unit: 'm/s2' });
+
 const v: { rms: number; band: number[]; warnings: string[] } = vib.velocity.velocityRms(signal, 1024, { unit: 'g' });
 
 const zone: vib.Zone = vib.zones.classify(v.rms, [1.4, 2.8, 4.5]);
 const held: vib.Zone = vib.zones.classifyWithHysteresis(2.7, [1.4, 2.8, 4.5], zone, 0.05);
 
+const draftClass = vib.zones.getClass('iso20816-3-ed2', 'group2-rigid');
+if (draftClass) {
+    // @ts-expect-error Draft presets can omit boundaries.
+    const firstBoundary: number = draftClass.boundaries[0];
+    void firstBoundary;
+}
+
 const env = vib.envelope.envelopeSpectrum(signal, 1024, { band: [100, 400] });
 const orders = vib.bearing.faultOrders({ balls: 8, ballDiameter: 7.9, pitchDiameter: 38.5 });
 const diag: vib.diagnose.AnalyzeResult = vib.diagnose.analyze(signal, 1024, { rpm: 1500 });
 const decoded: number[] = vib.decode.decode(new Uint8Array(8), { type: 'int16' });
+
+const decodedBuffer: number[] = vib.decode.decode(new ArrayBuffer(8));
+// @ts-expect-error DataView is not supported by the runtime decoder.
+vib.decode.decode(new DataView(new ArrayBuffer(8)));
+// @ts-expect-error Multi-byte typed arrays are not accepted as raw byte views.
+vib.decode.decode(new Uint16Array(8));
 
 const t = new vib.trend.Trend({ maxPoints: 10 });
 const point: vib.trend.TrendPoint = t.push(1.2, 0);
@@ -28,4 +43,4 @@ const point: vib.trend.TrendPoint = t.push(1.2, 0);
 const state: vib.trend.TrendState = t.toJSON();
 const restored: vib.trend.Trend = vib.trend.Trend.fromJSON(state, { maxPoints: 10 });
 
-export { rms, top, interpolated, velocityBand, bands, held, env, orders, diag, decoded, point, restored };
+export { rms, top, interpolated, velocityBand, bands, accelerationRms, held, env, orders, diag, decoded, decodedBuffer, point, restored };
