@@ -212,6 +212,11 @@ const t = new trend.Trend({ maxPoints: 100, alpha: 0.2 });
 const r = t.push(2.8, Date.now()); // { value, ewma, slopePerHour, count }
 ```
 
+## Try it on real recordings
+
+In a clone of this repository, `node bench/run.js` runs the diagnosis on your own CSV or MATLAB files, or scores it on a
+public bearing dataset. See [bench/](https://github.com/HanJaemin-kr/node-red-contrib-vibration/blob/main/bench/README.md) for how to use it and the current results.
+
 ## Development
 
 ```sh

@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `bench/`: run the diagnosis on your own CSV or MATLAB recordings, or score it on a public dataset (CWRU included as a
+  download list). In the repository only, not in the npm package.
+
 ## [0.4.0] - 2026-12-21
 
 ### Added
