@@ -85,6 +85,12 @@ describe('bench', function () {
             (() => fromMat(mat(matrix('m', [1, 2, 3, 4], [2, 2])), 'm')).should.throw(/2x2 matrix/);
         });
 
+        it('checks the shape and values of the chosen .mat variable', function () {
+            (() => fromMat(mat(matrix('m', [1, 2, 3, 4], [2, 2])))).should.throw(/2x2 matrix/);
+            fromMat(mat(matrix('m', [1, 2], [1, 2]))).should.eql([1, 2]);
+            (() => fromMat(mat(matrix('m', [1, NaN])))).should.throw(/sample 2/);
+        });
+
         it('reads text with and without a header', function () {
             fromText('1\n2\n\n3\n').should.eql([1, 2, 3]);
             fromText('unit: g\ntime,"x"\n0,1.5\n1,2e-1\n', 'x').should.eql([1.5, 0.2]);
@@ -117,6 +123,40 @@ describe('bench', function () {
 
         it('does not download outside the data directory', async function () {
             await download([{ ...ok, file: '../a.csv', url: 'https://example.invalid/a' }], tmp).should.be.rejectedWith(/outside/);
+        });
+
+        describe('with a stubbed network', function () {
+            const realFetch = global.fetch;
+            const rec = file => ({ ...ok, file, url: 'https://example.invalid/' + file });
+            const reply = (body, extra) => ({ ok: true, status: 200, url: 'https://example.invalid/', arrayBuffer: async () => Buffer.from(body), ...extra });
+            let dir;
+            beforeEach(function () { dir = fs.mkdtempSync(path.join(tmp, 'dl-')); });
+            afterEach(function () { global.fetch = realFetch; });
+
+            it('saves files, retries, and keeps a recording named like a partial file', async function () {
+                let calls = 0;
+                global.fetch = async url => (++calls === 1 ? reply('', { ok: false, status: 503 }) : reply(url.split('/').pop()));
+                await download([rec('a.csv.part'), rec('a.csv')], dir, undefined, 1);
+                calls.should.equal(3);
+                fs.readdirSync(dir).sort().should.eql(['a.csv', 'a.csv.part']);
+                fs.readFileSync(path.join(dir, 'a.csv'), 'utf8').should.equal('a.csv');
+            });
+
+            it('gives up with the url, and refuses a redirect to http', async function () {
+                global.fetch = async () => reply('', { ok: false, status: 404 });
+                await download([rec('a.csv')], dir, undefined, 1).should.be.rejectedWith(/invalid\/a\.csv: HTTP 404/);
+                global.fetch = async () => reply('x', { url: 'http://example.invalid/' });
+                await download([rec('a.csv')], dir, undefined, 1).should.be.rejectedWith(/not https/);
+                fs.readdirSync(dir).should.eql([]);
+            });
+
+            it('does not write through a symbolic link', async function () {
+                const outside = fs.mkdtempSync(path.join(tmp, 'out-'));
+                fs.symlinkSync(outside, path.join(dir, 'sub'), 'junction');
+                global.fetch = async () => reply('x');
+                await download([rec('sub/a.csv')], dir, undefined, 1).should.be.rejectedWith(/symbolic link/);
+                fs.readdirSync(outside).should.eql([]);
+            });
         });
 
         it('ships a valid CWRU dataset', function () {
@@ -166,6 +206,7 @@ describe('bench', function () {
             r.status.should.equal(1);
             r.stderr.should.match(/rpm/);
             should(run().status).equal(2);
+            run(path.join(tmp, 'pump.csv'), '--rate', '12000', '--rpm', '1500', '--band', ',2000').stderr.should.match(/--band/);
         });
     });
 });

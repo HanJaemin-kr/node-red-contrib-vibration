@@ -46,7 +46,7 @@ function positive(value, name) {
 
 function list(value, name, min, max) {
     if (value === undefined) { return undefined; }
-    const v = value.split(',').map(Number);
+    const v = value.split(',').map(s => (s.trim() === '' ? NaN : Number(s)));
     if (v.length < min || v.length > max || !v.every(Number.isFinite)) { throw new RangeError('--' + name + ': see --help for the format'); }
     return v;
 }

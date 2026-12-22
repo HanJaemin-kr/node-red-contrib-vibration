@@ -2,6 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { randomUUID } = require('node:crypto');
 const { FAULTS } = require('../../lib/diagnose');
 
 const LABELS = ['none', ...Object.values(FAULTS), 'unbalance', 'misalignment'];
@@ -29,21 +30,33 @@ function loadManifest(file) {
 const PARALLEL = 4; // enough to be quick, few enough to be polite to a university server
 const ATTEMPTS = 3;
 
-async function fetchBuffer(url) {
+async function fetchBuffer(url, retryMs) {
     for (let attempt = 1; ; attempt++) {
         try {
             const res = await fetch(url, { signal: AbortSignal.timeout(120000) });
+            if (!res.url.startsWith('https://')) { throw new Error('redirected to ' + res.url + ', which is not https'); }
             if (!res.ok) { throw new Error('HTTP ' + res.status); }
             return Buffer.from(await res.arrayBuffer());
         } catch (err) {
             if (attempt === ATTEMPTS) { throw new Error(url + ': ' + err.message, { cause: err }); }
-            await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
+            await new Promise(resolve => setTimeout(resolve, retryMs * attempt));
         }
     }
 }
 
+/** Write through a new temporary file, so an interrupted run leaves no partial recording. */
+function save(root, target, body) {
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    if (fs.realpathSync(path.dirname(target)) !== path.join(fs.realpathSync(root), path.relative(root, path.dirname(target)))) {
+        throw new RangeError(target + ' is reached through a symbolic link');
+    }
+    const temp = path.join(path.dirname(target), '.' + randomUUID() + '.part');
+    fs.writeFileSync(temp, body, { flag: 'wx' });
+    fs.renameSync(temp, target);
+}
+
 /** Fetch records that have a url and are not in dir yet. Files keep the name given in the manifest. */
-async function download(records, dir, log = () => {}) {
+async function download(records, dir, log = () => {}, retryMs = 1000) {
     const root = path.resolve(dir);
     const queue = new Map();
     for (const r of records) {
@@ -58,10 +71,8 @@ async function download(records, dir, log = () => {}) {
         while (pending.length) {
             const [target, url] = pending.shift();
             log('downloading ' + url);
-            const body = await fetchBuffer(url);
-            fs.mkdirSync(path.dirname(target), { recursive: true });
-            fs.writeFileSync(target + '.part', body);
-            fs.renameSync(target + '.part', target);
+            const body = await fetchBuffer(url, retryMs);
+            save(root, target, body);
         }
     };
     await Promise.all(Array.from({ length: PARALLEL }, worker));

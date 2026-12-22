@@ -22,12 +22,14 @@ function pick(names, wanted, what) {
 function fromMat(buf, column) {
     const vars = readMat(buf);
     const vectors = [...vars].filter(([, v]) => v.values.length > 1);
-    for (const [name, v] of vectors) {
-        if (Math.min(...v.dims) !== 1 && matches(name, String(column))) {
-            throw new RangeError('"' + name + '" is a ' + v.dims.join('x') + ' matrix; only vectors are supported');
-        }
+    const name = pick(vectors.map(([n]) => n), column, 'variable');
+    const { dims, values } = vars.get(name);
+    if (dims.filter(d => d !== 1).length > 1) {
+        throw new RangeError('"' + name + '" is a ' + dims.join('x') + ' matrix; only vectors are supported');
     }
-    return vars.get(pick(vectors.map(([name]) => name), column, 'variable')).values;
+    const bad = values.findIndex(v => !Number.isFinite(v));
+    if (bad >= 0) { throw new RangeError('"' + name + '" sample ' + (bad + 1) + ' is not a finite number'); }
+    return values;
 }
 
 function splitter(line) {
