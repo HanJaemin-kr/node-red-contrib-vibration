@@ -116,8 +116,10 @@ Fault-cause indicators from a vibration waveform (acceleration, velocity or disp
   Records longer than about 45 shaft revolutions are averaged in blocks of 30, so a longer record gives a steadier result.
 - **Findings** (optional): `outer-race`, `inner-race`, `ball`, `cage` when 1x and 2x of a defect
   frequency stand out (high confidence with 3+ harmonics, or inner-race lines with 1X sidebands);
+  for `ball`, 2x and 4x also count, because a ball defect strikes both races in each turn;
   `unbalance` when 1X dominates and `misalignment` when 2X is strong.
-  A flat or zero-energy signal produces a `warnings` entry and no findings.
+  When a defect frequency coincides with a multiple of the shaft speed (BSF of a 6203 is 1.99X), that finding is withheld
+  with a warning. A flat or zero-energy signal produces a `warnings` entry and no findings.
   Input may be acceleration (g, m/s²), velocity (mm/s, in/s) or displacement (µm, mil); shaft levels are
   always reported in mm/s RMS. Velocity input adds a warning (envelope analysis is less sensitive to bearing
   impacts); displacement input adds a warning and produces no bearing findings.

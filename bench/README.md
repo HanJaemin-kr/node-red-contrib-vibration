@@ -62,27 +62,30 @@ recordings unless their licence allows it.
 
 ## Results with the default settings
 
-CWRU, drive end, 12 kHz ([full report](results/cwru.md)):
+CWRU, 12 kHz, one-second segments. Full reports: [drive end](results/cwru.md), [fan end](results/cwru-fan-end.md)
+(`bench/datasets/cwru-fan-end.json`, 49 recordings).
 
-| True fault | Recordings detected |
-|---|---|
-| Outer race | 22/28 (79%) |
-| Inner race | 8/16 (50%) |
-| Ball | 0/16 (0%) |
-| Healthy, false alarm | 0/4 (0%) |
+| True fault | Drive end (6205) | Fan end (6203) |
+|---|---|---|
+| Outer race | 22/28 (79%) | 11/21 (52%) |
+| Inner race | 8/16 (50%) | 7/12 (58%) |
+| Ball | 4/16 (25%) | 0/12 (0%) |
+| Healthy, false alarm | 0/4 (0%) | 1/4 (25%) |
 
-A finding counts for a recording when it appears in more than half of its one-second segments. This is one test rig
-with seeded faults and only four healthy recordings, so it says little about the false alarm rate on real machines.
+A finding counts for a recording when it appears in more than half of its segments. This is one test rig with seeded
+faults and only four healthy recordings, seen by two sensors, so it says little about real machines.
 
-What the misses and a few runs with other settings point to:
+What is known about the misses:
 
-- **Envelope band.** The default 500-2000 Hz misses faults on this rig that a wider band finds: with `--band 500,5900`,
+- **Ball faults, fan end.** BSF of the 6203 is 1.99 times the shaft speed, so one vibration signal cannot tell a ball fault
+  from a shaft harmonic. The finding is withheld with a warning.
+- **Ball faults, drive end.** Only the 0.028" faults show clear lines, at 2x and 4x BSF.
+- **Envelope band.** The default 500-2000 Hz misses drive-end faults that a wider band finds: with `--band 500,5900`,
   inner race goes from 8 to 12 of 16. In return, 4 of 16 ball-fault recordings are reported as another fault.
-- **Ball faults.** With the 0.028" ball fault, lines stand out at 2x and 4x BSF but not at 1x, and the rule requires 1x.
-  The smaller ball faults show no clear line at all.
 
-Record length used to matter: with `--seconds 10`, 3 of 4 healthy recordings got a finding. Since the envelope spectrum is
-averaged over blocks of 30 revolutions, none does at 1, 2, 5 or 10 seconds. The block length was chosen on these recordings.
+Record length used to matter: with `--seconds 10`, 3 of 4 healthy drive-end recordings got a finding, and 4 of 4 fan-end
+ones. Averaging over blocks of 30 revolutions, chosen on the drive end alone, brings that to 0 of 4 and 1 of 4.
+The rule for frequencies that coincide with a shaft harmonic came from the fan-end results, so it still needs a check on other machines.
 
 Tuning on a dataset and then quoting the score on the same dataset overstates the result. Check a changed setting on
 recordings that were not used to choose it.

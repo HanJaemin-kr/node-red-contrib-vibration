@@ -5,7 +5,7 @@ Settings: band default, threshold default, 1 s segments. A finding counts for a 
 | True fault | Recordings detected | Segments detected | Recordings with another finding |
 |---|---|---|---|
 | inner-race | 8/16 (50%) | 81/160 (51%) | 0/16 (0%) |
-| ball | 0/16 (0%) | 0/160 (0%) | 0/16 (0%) |
+| ball | 4/16 (25%) | 39/160 (24%) | 0/16 (0%) |
 | outer-race | 22/28 (79%) | 222/280 (79%) | 0/28 (0%) |
 
 Healthy recordings with a false alarm: 0/4 (0%); healthy segments with any finding: 1/35 (3%).
@@ -60,19 +60,19 @@ Healthy recordings with a false alarm: 0/4 (0%); healthy segments with any findi
 | OR021@12_1 | outer-race | 10 | outer-race 10, cage 4 |
 | IR021_2 | inner-race | 10 | inner-race 10 |
 | B021_2 | ball | 10 | - |
-| OR021@6_2 | outer-race | 10 | outer-race 10 |
-| OR021@3_2 | outer-race | 10 | outer-race 10, inner-race 1 |
-| OR021@12_2 | outer-race | 10 | outer-race 10, inner-race 2, ball 1 |
+| OR021@6_2 | outer-race | 10 | outer-race 10, ball 1 |
+| OR021@3_2 | outer-race | 10 | outer-race 10, inner-race 1, ball 1 |
+| OR021@12_2 | outer-race | 10 | outer-race 10, inner-race 2, ball 2 |
 | IR021_3 | inner-race | 10 | inner-race 10, ball 1 |
 | B021_3 | ball | 10 | inner-race 1 |
 | OR021@6_3 | outer-race | 10 | outer-race 10 |
 | OR021@3_3 | outer-race | 10 | outer-race 10 |
 | OR021@12_3 | outer-race | 10 | outer-race 7, cage 1 |
 | IR028_0 | inner-race | 10 | - |
-| B028_0 | ball | 10 | - |
+| B028_0 | ball | 10 | ball 10 |
 | IR028_1 | inner-race | 10 | inner-race 1 |
-| B028_1 | ball | 10 | - |
+| B028_1 | ball | 10 | ball 9 |
 | IR028_2 | inner-race | 10 | - |
-| B028_2 | ball | 10 | - |
+| B028_2 | ball | 10 | ball 10 |
 | IR028_3 | inner-race | 10 | - |
-| B028_3 | ball | 10 | - |
+| B028_3 | ball | 10 | ball 10 |

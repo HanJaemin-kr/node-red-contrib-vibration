@@ -8,8 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- `bench/`: run the diagnosis on your own CSV or MATLAB recordings, or score it on a public dataset (CWRU included as a
-  download list). In the repository only, not in the npm package.
+- `bench/`: run the diagnosis on your own CSV or MATLAB recordings, or score it on a public dataset (CWRU drive end and fan
+  end included as download lists). In the repository only, not in the npm package.
 
 ### Fixed
 
@@ -17,6 +17,11 @@ All notable changes to this project are documented here. The format follows
   spectrum of a record longer than about 45 shaft revolutions is averaged over blocks of 30 revolutions, so amplitudes,
   ratios and envelope peaks of such records change. On the CWRU recordings, 10 s records gave a finding on 3 of 4 healthy
   recordings before and on none now. `envelope.envelopeSpectrum` has a `segmentLength` option for this.
+- `vibration-diagnose`: a `ball` finding no longer needs a line at 1x BSF; 2x and 4x BSF are enough. On the CWRU drive-end
+  recordings this finds 4 of 16 ball faults instead of none.
+- `vibration-diagnose`: shaft harmonics are no longer reported as a bearing defect whose frequency coincides with them, such as
+  BSF of a 6203 (1.99X). The finding is withheld with a warning. On the CWRU fan-end recordings, 11 of 12 inner-race
+  faults were also reported as `ball` before, and none is now.
 
 ## [0.4.0] - 2026-12-21
 

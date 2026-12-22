@@ -36,6 +36,25 @@ describe('lib/diagnose analyze', function () {
         r.findings.map(f => f.fault).should.not.containEql('inner-race');
     });
 
+    it('detects a ball defect that shows only at even multiples of BSF', function () {
+        const x = sig.add(sig.impacts(n, fs, { faultHz: 2 * orders.BSF * shaftHz, amp: 0.5 }), sig.noise(n, 0.02, 21));
+        const r = run(x, { rpm });
+        r.bearing.BSF.harmonics.should.equal(0);
+        const ball = r.findings.find(f => f.fault === 'ball');
+        ball.confidence.should.equal('high');
+        ball.evidence.should.match(/^BSF 2x, 4x, 6x/);
+        r.should.not.have.property('warnings');
+    });
+
+    it('does not report shaft harmonics as a ball defect when BSF coincides with 2X', function () {
+        const bearing = { balls: 8, ballDiameter: 0.2656, pitchDiameter: 1.122 }; // 6203, BSF 1.994X
+        const x = sig.add(sig.impacts(n, fs, { faultHz: shaftHz, amp: 0.5 }), sig.noise(n, 0.02, 22));
+        const r = run(x, { rpm, bearing });
+        r.bearing.BSF.harmonics.should.be.aboveOrEqual(2);
+        r.findings.map(f => f.fault).should.not.containEql('ball');
+        r.warnings.join().should.match(/BSF coincides with 2X/);
+    });
+
     describe('on a 10 s record', function () {
         const long = 10 * fs;
 
