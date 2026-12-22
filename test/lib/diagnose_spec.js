@@ -222,6 +222,17 @@ describe('lib/diagnose analyze', function () {
         });
     });
 
+    it('does not take a noise peak of a long record for the shaft speed', function () {
+        const rate = 2048, long = 20 * rate;
+        for (let seed = 1; seed <= 10; seed++) {
+            analyze(sig.noise(long, 0.02, seed), rate, { nominalRpm: rpm }).speed.source.should.equal('nominal');
+        }
+        const x = sig.add(sig.tone(long, rate, 24.7, 0.01), sig.noise(long, 0.02, 1));
+        const { speed } = analyze(x, rate, { nominalRpm: rpm });
+        speed.source.should.equal('estimated');
+        speed.hz.should.be.approximately(24.7, 0.05);
+    });
+
     it('requires a speed', function () {
         (() => analyze(sig.noise(n, 0.02, 18), fs, {})).should.throw(/shaft speed unknown/);
         (() => analyze(sig.noise(n, 0.02, 18), fs, { rpm: -5 })).should.throw(/rpm/);

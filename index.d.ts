@@ -55,6 +55,8 @@ export namespace fft {
     }
     /** Single-sided amplitude spectrum (peak amplitude per bin, in input units). */
     function spectrum(samples: Samples, sampleRate: number, opts?: SpectrumOptions): Spectrum;
+    /** RMS average of the spectra of half-overlapping segments (length in samples); one plain spectrum below 1.5 segments. */
+    function averagedSpectrum(samples: Samples, sampleRate: number, length: number, opts?: SpectrumOptions): Spectrum;
     function peaks(spec: Spectrum, count?: number, opts?: { minFrequency?: number }): Peak[];
     function interpolatePeak(spec: Spectrum, k: number): Peak;
     interface BandRmsOptions {

@@ -93,9 +93,11 @@ reason below.
   4 UPM roller faults come out as `cage`.
 - **No envelope band suits every machine.** `auto` finds more on CWRU but loses 2 of 4 outer-race faults on UPM, so it is not
   the default. Try both on a machine whose condition you know.
-- **The estimated speed can be wrong.** Without a clear 1X peak the estimate may lock on an unrelated line within 10% of the
-  nominal speed. On UPM with 10 s segments this cuts inner-race faults from 4/4 to 2/4 and outer-race faults from 4/4 to 1/4.
-  Send a measured `msg.rpm` when you can.
+- **The estimated speed can be wrong in records shorter than 45 shaft revolutions.** Without a clear 1X peak the estimate may
+  lock on an unrelated line within 10% of the nominal speed. On UPM with 5 s segments (42 revolutions) this cuts inner-race faults
+  from 4/4 to 1/4. Longer records are averaged first, and 10 s segments find 4/4. Send a measured `msg.rpm` when you can.
+- **A nominal speed 1.5% off already costs findings** when no 1X peak is found, because defect lines are searched within 1%.
+  The `using nominal` warning marks these results.
 - **The result depends on record length.** With 5 s segments and the default band, 2 of 3 healthy UPM recordings get a `cage`
   finding (none with 1 s or 10 s). On the CWRU fan end, `auto` raises 1 false alarm in 4 with 5 s and 10 s, none with 1 s.
 

@@ -4,7 +4,7 @@
   "licence": "CC BY 4.0",
   "notes": [
     "Universidad Politecnica de Madrid (CITEF). FAG 22205E1KC3 with milled defects 0.007 to 0.032 mm deep, 400 kg load. The label ball stands for the rolling elements.",
-    "500 rpm is the stated speed, not a tachometer reading; the race defect lines fit 496 to 502 rpm. With nominalRpm instead, the estimate locks on unrelated lines at 480 and 540 rpm in many segments. The unit of the samples is not stated: bearing findings do not depend on it, unbalance and misalignment findings do.",
+    "500 rpm is the stated speed, not a tachometer reading; the race defect lines fit 496 to 502 rpm. With nominalRpm instead, the estimate locks on unrelated lines at 480 and 540 rpm in many segments shorter than 45 revolutions. The unit of the samples is not stated: bearing findings do not depend on it, unbalance and misalignment findings do.",
     "Orders from table 1 of doi.org/10.3390/s20123493. The paper lists 5.4030 for BSF by a formula without the factor 1/2; halved here."
   ],
   "defaults": {

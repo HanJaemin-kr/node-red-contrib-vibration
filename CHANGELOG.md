@@ -15,6 +15,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `vibration-diagnose`: in records longer than about 45 shaft revolutions, a faint unrelated line near the nominal speed is
+  no longer taken for the shaft speed. The speed is estimated from a spectrum averaged over blocks of 30 revolutions. On the UPM
+  recordings with 10 s segments and a nominal speed, this finds 4 of 4 outer-race and 4 of 4 inner-race faults instead of 1 and 2.
+  `fft.averagedSpectrum` is new for this.
 - `vibration-diagnose`: long records no longer raise false bearing findings from faint unrelated lines. The envelope
   spectrum of a record longer than about 45 shaft revolutions is averaged over blocks of 30 revolutions, so amplitudes,
   ratios and envelope peaks of such records change. On the CWRU recordings, 10 s records gave a finding on 3 of 4 healthy
