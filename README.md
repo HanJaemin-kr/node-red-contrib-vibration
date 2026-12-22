@@ -101,7 +101,7 @@ the defaults are starting points, not values from a standard. Set the baseline o
 Envelope spectrum: band-pass around a structural resonance (default 500–2000 Hz), demodulate with a
 Hilbert transform, then take the amplitude spectrum. Repetitive impacts, such as rolling elements
 passing a bearing defect, appear as peaks at their repetition rate. `msg.band = [low, high]`
-overrides the band.
+overrides the band; `msg.band = 'auto'` chooses the most impulsive band between 500 Hz and 10 kHz for each message.
 
 ### diagnose
 
@@ -141,6 +141,8 @@ Fault-cause indicators from a vibration waveform (acceleration, velocity or disp
 > from other 1X causes; the default thresholds (3x background, 2.8 mm/s) are starting points to tune
 > against known-good and known-faulty machines; the envelope band must contain a resonance excited by
 > the impacts. BSF uses the 1x ball spin convention; some catalogues list twice that value.
+> On public recordings, race faults are found more often than not and ball faults mostly missed: see the
+> [benchmark and its limits](https://github.com/HanJaemin-kr/node-red-contrib-vibration/blob/main/bench/README.md#limits-of-these-results).
 
 ### trend
 

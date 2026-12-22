@@ -29,11 +29,12 @@ function loadManifest(file) {
 
 const PARALLEL = 4; // enough to be quick, few enough to be polite to a university server
 const ATTEMPTS = 3;
+const TIMEOUT_MS = 10 * 60 * 1000; // some archives need minutes for a 50 MB file
 
 async function fetchBuffer(url, retryMs) {
     for (let attempt = 1; ; attempt++) {
         try {
-            const res = await fetch(url, { signal: AbortSignal.timeout(120000) });
+            const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
             if (!res.url.startsWith('https://')) { throw new Error('redirected to ' + res.url + ', which is not https'); }
             if (!res.ok) { throw new Error('HTTP ' + res.status); }
             return Buffer.from(await res.arrayBuffer());

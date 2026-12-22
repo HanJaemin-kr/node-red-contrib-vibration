@@ -211,6 +211,11 @@ describe('diagnosis nodes', function () {
             const p2 = nextMessage(helper.getNode('out'));
             helper.getNode('n1').receive({ payload: outerRaceSignal(), band: [1000, 3000] });
             (await p2).payload.envelope.band.should.eql([1000, 3000]);
+            const p3 = nextMessage(helper.getNode('out'));
+            helper.getNode('n1').receive({ payload: outerRaceSignal(), band: 'auto' });
+            const auto = (await p3).payload;
+            auto.envelope.band.should.not.eql([2000, 4000]);
+            auto.findings[0].fault.should.equal('outer-race');
         });
 
         it('shows a ring status with a warning count', async function () {

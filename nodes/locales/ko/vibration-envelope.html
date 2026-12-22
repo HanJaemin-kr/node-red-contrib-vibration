@@ -7,8 +7,8 @@
         <dd>파형 샘플 배열입니다(입력 속성은 노드 설정에서 변경할 수 있습니다).</dd>
         <dt class="optional">sampleRate <span class="property-type">number</span></dt>
         <dd>샘플링 주파수(Hz). 노드 설정을 덮어씁니다.</dd>
-        <dt class="optional">band <span class="property-type">[number, number]</span></dt>
-        <dd>대역 통과 필터 경계(Hz). 노드 설정을 덮어씁니다.</dd>
+        <dt class="optional">band <span class="property-type">[number, number] | 'auto'</span></dt>
+        <dd>대역 통과 필터 경계(Hz). 노드 설정을 덮어씁니다. <code>'auto'</code>는 메시지마다 충격성이 가장 큰 대역을 고릅니다.</dd>
     </dl>
     <h3>출력</h3>
     <dl class="message-properties">

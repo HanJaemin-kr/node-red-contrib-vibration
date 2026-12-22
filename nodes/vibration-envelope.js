@@ -32,7 +32,7 @@ module.exports = function (RED) {
             try {
                 const samples = toSamples(RED.util.getMessageProperty(msg, property), { maxLength });
                 const sr = resolveSampleRate(msg, config.sampleRate);
-                const spec = envelopeSpectrum(samples, sr, { band: Array.isArray(msg.band) ? msg.band : band, window: windowName });
+                const spec = envelopeSpectrum(samples, sr, { band: Array.isArray(msg.band) || msg.band === 'auto' ? msg.band : band, window: windowName });
                 const r = v => round(v, decimals);
 
                 const result = {

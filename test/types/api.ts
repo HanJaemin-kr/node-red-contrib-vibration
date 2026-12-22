@@ -27,6 +27,7 @@ if (draftClass) {
 }
 
 const env = vib.envelope.envelopeSpectrum(signal, 1024, { band: [100, 400] });
+vib.envelope.envelopeSpectrum(signal, 1024, { band: 'auto' });
 const orders = vib.bearing.faultOrders({ balls: 8, ballDiameter: 7.9, pitchDiameter: 38.5 });
 const diag: vib.diagnose.AnalyzeResult = vib.diagnose.analyze(signal, 1024, { rpm: 1500 });
 const decoded: number[] = vib.decode.decode(new Uint8Array(8), { type: 'int16' });

@@ -1,0 +1,42 @@
+{
+  "name": "MFPT bearing fault data, test rig",
+  "source": "https://github.com/mathworks/RollingElementBearingFaultDiagnosis-Data",
+  "licence": "CC BY-NC-SA 4.0",
+  "notes": [
+    "Recorded by Eric Bechhoefer for the Society for Machinery Failure Prevention Technology; files from the MathWorks mirror, pinned to one commit.",
+    "NICE bearing, diameters in inches. The geometry reproduces the BPFO (81.125 Hz) and BPFI (118.875 Hz) stored in the files at the stated shaft rate of 25 Hz.",
+    "No ball or cage faults. The speed is the stated rate, not a tachometer reading."
+  ],
+  "defaults": {
+    "unit": "g",
+    "column": "bearing.gs",
+    "rpm": 1500,
+    "bearing": {
+      "balls": 8,
+      "ballDiameter": 0.235,
+      "pitchDiameter": 1.245
+    }
+  },
+  "records": [
+    {"name": "baseline_1", "file": "baseline_1.mat", "url": "https://raw.githubusercontent.com/mathworks/RollingElementBearingFaultDiagnosis-Data/d3efefb6ce84fa1ee6c0311f80f7c89cf903ad1d/train_data/baseline_1.mat", "sampleRate": 97656, "fault": "none"},
+    {"name": "baseline_2", "file": "baseline_2.mat", "url": "https://raw.githubusercontent.com/mathworks/RollingElementBearingFaultDiagnosis-Data/d3efefb6ce84fa1ee6c0311f80f7c89cf903ad1d/train_data/baseline_2.mat", "sampleRate": 97656, "fault": "none"},
+    {"name": "baseline_3", "file": "baseline_3.mat", "url": "https://raw.githubusercontent.com/mathworks/RollingElementBearingFaultDiagnosis-Data/d3efefb6ce84fa1ee6c0311f80f7c89cf903ad1d/test_data/baseline_3.mat", "sampleRate": 97656, "fault": "none"},
+    {"name": "OuterRaceFault_1", "file": "OuterRaceFault_1.mat", "url": "https://raw.githubusercontent.com/mathworks/RollingElementBearingFaultDiagnosis-Data/d3efefb6ce84fa1ee6c0311f80f7c89cf903ad1d/train_data/OuterRaceFault_1.mat", "sampleRate": 97656, "fault": "outer-race"},
+    {"name": "OuterRaceFault_2", "file": "OuterRaceFault_2.mat", "url": "https://raw.githubusercontent.com/mathworks/RollingElementBearingFaultDiagnosis-Data/d3efefb6ce84fa1ee6c0311f80f7c89cf903ad1d/train_data/OuterRaceFault_2.mat", "sampleRate": 97656, "fault": "outer-race"},
+    {"name": "OuterRaceFault_3", "file": "OuterRaceFault_3.mat", "url": "https://raw.githubusercontent.com/mathworks/RollingElementBearingFaultDiagnosis-Data/d3efefb6ce84fa1ee6c0311f80f7c89cf903ad1d/test_data/OuterRaceFault_3.mat", "sampleRate": 97656, "fault": "outer-race"},
+    {"name": "OuterRaceFault_vload_1", "file": "OuterRaceFault_vload_1.mat", "url": "https://raw.githubusercontent.com/mathworks/RollingElementBearingFaultDiagnosis-Data/d3efefb6ce84fa1ee6c0311f80f7c89cf903ad1d/train_data/OuterRaceFault_vload_1.mat", "sampleRate": 48828, "fault": "outer-race"},
+    {"name": "OuterRaceFault_vload_2", "file": "OuterRaceFault_vload_2.mat", "url": "https://raw.githubusercontent.com/mathworks/RollingElementBearingFaultDiagnosis-Data/d3efefb6ce84fa1ee6c0311f80f7c89cf903ad1d/train_data/OuterRaceFault_vload_2.mat", "sampleRate": 48828, "fault": "outer-race"},
+    {"name": "OuterRaceFault_vload_3", "file": "OuterRaceFault_vload_3.mat", "url": "https://raw.githubusercontent.com/mathworks/RollingElementBearingFaultDiagnosis-Data/d3efefb6ce84fa1ee6c0311f80f7c89cf903ad1d/train_data/OuterRaceFault_vload_3.mat", "sampleRate": 48828, "fault": "outer-race"},
+    {"name": "OuterRaceFault_vload_4", "file": "OuterRaceFault_vload_4.mat", "url": "https://raw.githubusercontent.com/mathworks/RollingElementBearingFaultDiagnosis-Data/d3efefb6ce84fa1ee6c0311f80f7c89cf903ad1d/train_data/OuterRaceFault_vload_4.mat", "sampleRate": 48828, "fault": "outer-race"},
+    {"name": "OuterRaceFault_vload_5", "file": "OuterRaceFault_vload_5.mat", "url": "https://raw.githubusercontent.com/mathworks/RollingElementBearingFaultDiagnosis-Data/d3efefb6ce84fa1ee6c0311f80f7c89cf903ad1d/train_data/OuterRaceFault_vload_5.mat", "sampleRate": 48828, "fault": "outer-race"},
+    {"name": "OuterRaceFault_vload_6", "file": "OuterRaceFault_vload_6.mat", "url": "https://raw.githubusercontent.com/mathworks/RollingElementBearingFaultDiagnosis-Data/d3efefb6ce84fa1ee6c0311f80f7c89cf903ad1d/test_data/OuterRaceFault_vload_6.mat", "sampleRate": 48828, "fault": "outer-race"},
+    {"name": "OuterRaceFault_vload_7", "file": "OuterRaceFault_vload_7.mat", "url": "https://raw.githubusercontent.com/mathworks/RollingElementBearingFaultDiagnosis-Data/d3efefb6ce84fa1ee6c0311f80f7c89cf903ad1d/test_data/OuterRaceFault_vload_7.mat", "sampleRate": 48828, "fault": "outer-race"},
+    {"name": "InnerRaceFault_vload_1", "file": "InnerRaceFault_vload_1.mat", "url": "https://raw.githubusercontent.com/mathworks/RollingElementBearingFaultDiagnosis-Data/d3efefb6ce84fa1ee6c0311f80f7c89cf903ad1d/train_data/InnerRaceFault_vload_1.mat", "sampleRate": 48828, "fault": "inner-race"},
+    {"name": "InnerRaceFault_vload_2", "file": "InnerRaceFault_vload_2.mat", "url": "https://raw.githubusercontent.com/mathworks/RollingElementBearingFaultDiagnosis-Data/d3efefb6ce84fa1ee6c0311f80f7c89cf903ad1d/train_data/InnerRaceFault_vload_2.mat", "sampleRate": 48828, "fault": "inner-race"},
+    {"name": "InnerRaceFault_vload_3", "file": "InnerRaceFault_vload_3.mat", "url": "https://raw.githubusercontent.com/mathworks/RollingElementBearingFaultDiagnosis-Data/d3efefb6ce84fa1ee6c0311f80f7c89cf903ad1d/train_data/InnerRaceFault_vload_3.mat", "sampleRate": 48828, "fault": "inner-race"},
+    {"name": "InnerRaceFault_vload_4", "file": "InnerRaceFault_vload_4.mat", "url": "https://raw.githubusercontent.com/mathworks/RollingElementBearingFaultDiagnosis-Data/d3efefb6ce84fa1ee6c0311f80f7c89cf903ad1d/train_data/InnerRaceFault_vload_4.mat", "sampleRate": 48828, "fault": "inner-race"},
+    {"name": "InnerRaceFault_vload_5", "file": "InnerRaceFault_vload_5.mat", "url": "https://raw.githubusercontent.com/mathworks/RollingElementBearingFaultDiagnosis-Data/d3efefb6ce84fa1ee6c0311f80f7c89cf903ad1d/train_data/InnerRaceFault_vload_5.mat", "sampleRate": 48828, "fault": "inner-race"},
+    {"name": "InnerRaceFault_vload_6", "file": "InnerRaceFault_vload_6.mat", "url": "https://raw.githubusercontent.com/mathworks/RollingElementBearingFaultDiagnosis-Data/d3efefb6ce84fa1ee6c0311f80f7c89cf903ad1d/test_data/InnerRaceFault_vload_6.mat", "sampleRate": 48828, "fault": "inner-race"},
+    {"name": "InnerRaceFault_vload_7", "file": "InnerRaceFault_vload_7.mat", "url": "https://raw.githubusercontent.com/mathworks/RollingElementBearingFaultDiagnosis-Data/d3efefb6ce84fa1ee6c0311f80f7c89cf903ad1d/test_data/InnerRaceFault_vload_7.mat", "sampleRate": 48828, "fault": "inner-race"}
+  ]
+}

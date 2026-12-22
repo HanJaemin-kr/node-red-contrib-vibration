@@ -132,7 +132,7 @@ export namespace envelope {
     const DEFAULT_BAND: number[];
     function resolveBand(band: number[], sampleRate: number): { band: number[]; warnings: string[] };
     interface EnvelopeOptions {
-        band?: number[];
+        band?: number[] | 'auto';
         window?: WindowName;
     }
     function envelope(samples: Samples, sampleRate: number, opts?: EnvelopeOptions): { envelope: number[]; band: number[]; warnings: string[] };
@@ -169,7 +169,7 @@ export namespace diagnose {
         nominalRpm?: number;
         tolerance?: number;
         bearing?: bearing.BearingGeometry | bearing.BearingOrders;
-        band?: number[];
+        band?: number[] | 'auto';
         findings?: boolean;
         threshold?: number;
         shaftMin?: number;

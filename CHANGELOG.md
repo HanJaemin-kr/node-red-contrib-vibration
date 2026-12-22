@@ -9,7 +9,9 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - `bench/`: run the diagnosis on your own CSV or MATLAB recordings, or score it on a public dataset (CWRU drive end and fan
-  end included as download lists). In the repository only, not in the npm package.
+  end, MFPT and UPM included as download lists). In the repository only, not in the npm package.
+- `vibration-envelope` and `vibration-diagnose`: `msg.band = 'auto'` chooses the most impulsive band between 500 Hz and 10 kHz for each
+  message, also as the `band` option of `envelope.envelope`, `envelope.envelopeSpectrum` and `diagnose.analyze`. The default band stays 500-2000 Hz.
 
 ### Fixed
 

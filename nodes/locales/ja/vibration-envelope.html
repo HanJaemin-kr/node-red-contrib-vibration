@@ -7,8 +7,8 @@
         <dd>波形のサンプル配列です（入力プロパティはノード設定で変更できます）。</dd>
         <dt class="optional">sampleRate <span class="property-type">number</span></dt>
         <dd>サンプリング周波数（Hz）。ノード設定を上書きします。</dd>
-        <dt class="optional">band <span class="property-type">[number, number]</span></dt>
-        <dd>バンドパスフィルタのカットオフ周波数（Hz）。ノード設定を上書きします。</dd>
+        <dt class="optional">band <span class="property-type">[number, number] | 'auto'</span></dt>
+        <dd>バンドパスフィルタのカットオフ周波数（Hz）。ノード設定を上書きします。 <code>'auto'</code> はメッセージごとに最も衝撃的な帯域を選びます。</dd>
     </dl>
     <h3>出力</h3>
     <dl class="message-properties">

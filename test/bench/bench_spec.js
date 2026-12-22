@@ -32,6 +32,15 @@ function matrix(name, values, dims = [values.length, 1], cls = 6) {
     ]));
 }
 
+function struct(name, fields, dims = [1, 1]) {
+    const names = Buffer.alloc(32 * Object.keys(fields).length);
+    Object.keys(fields).forEach((f, i) => names.write(f, 32 * i));
+    return el(14, Buffer.concat([
+        el(6, int32(2, 0)), el(5, int32(...dims)), el(1, Buffer.from(name)), el(5, int32(32)), el(1, names),
+        ...Object.values(fields)
+    ]));
+}
+
 function mat(...elements) {
     const head = Buffer.alloc(128, ' ');
     head.write('MATLAB 5.0 MAT-file');
@@ -63,7 +72,16 @@ describe('bench', function () {
         });
 
         it('skips variables that are not numeric', function () {
-            [...readMat(mat(matrix('s', [1], [1, 1], 2), matrix('a', [1, 2]))).keys()].should.eql(['a']);
+            [...readMat(mat(matrix('s', [1], [1, 1], 4), matrix('a', [1, 2]))).keys()].should.eql(['a']);
+        });
+
+        it('reads the fields of a struct', function () {
+            const inner = struct('', { gs: matrix('', [7, 8]) });
+            const vars = readMat(mat(struct('bearing', { sr: matrix('', [48828]), empty: el(14, Buffer.alloc(0)), gs: matrix('', [1, 2, 3]), more: inner })));
+            [...vars.keys()].should.eql(['bearing.sr', 'bearing.gs', 'bearing.more.gs']);
+            vars.get('bearing.gs').values.should.eql([1, 2, 3]);
+            // An array of structs has no single value per field.
+            readMat(mat(struct('s', { a: matrix('', [1, 2]) }, [1, 2]))).size.should.equal(0);
         });
 
         it('rejects other, v7.3 and truncated files', function () {
@@ -207,6 +225,7 @@ describe('bench', function () {
             r.stderr.should.match(/rpm/);
             should(run().status).equal(2);
             run(path.join(tmp, 'pump.csv'), '--rate', '12000', '--rpm', '1500', '--band', ',2000').stderr.should.match(/--band/);
+            run(path.join(tmp, 'pump.csv'), '--rate', '12000', '--rpm', '1500', '--band', 'auto').stdout.should.match(/band auto/);
         });
     });
 });

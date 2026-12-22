@@ -166,8 +166,8 @@
         <dd>Sampling rate in Hz. Overrides the node setting.</dd>
         <dt class="optional">rpm <span class="property-type">number</span></dt>
         <dd>Measured shaft speed. When present, speed estimation is skipped.</dd>
-        <dt class="optional">band <span class="property-type">[number, number]</span></dt>
-        <dd>Envelope band <code>[low, high]</code> in Hz. Overrides the band setting.</dd>
+        <dt class="optional">band <span class="property-type">[number, number] | 'auto'</span></dt>
+        <dd>Envelope band <code>[low, high]</code> in Hz. Overrides the band setting. <code>'auto'</code> chooses the most impulsive band of each message.</dd>
         <dt class="optional">bearing <span class="property-type">object</span></dt>
         <dd>Overrides the bearing setting: <code>{balls, ballDiameter, pitchDiameter, contactAngle}</code>
             or <code>{bpfo, bpfi, bsf, ftf}</code> (orders, multiples of shaft speed).</dd>

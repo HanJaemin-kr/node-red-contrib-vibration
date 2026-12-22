@@ -2,7 +2,7 @@
 
 const zlib = require('node:zlib');
 
-// Minimal reader for MATLAB v5-v7 files: real numeric matrices only, which is what vibration datasets use.
+// Minimal reader for MATLAB v5-v7 files: real numeric matrices, also as fields of a struct, which is what vibration datasets use.
 
 const MI_MATRIX = 14;
 const MI_COMPRESSED = 15;
@@ -10,6 +10,7 @@ const READERS = {
     1: [1, 'getInt8'], 2: [1, 'getUint8'], 3: [2, 'getInt16'], 4: [2, 'getUint16'],
     5: [4, 'getInt32'], 6: [4, 'getUint32'], 7: [4, 'getFloat32'], 9: [8, 'getFloat64']
 };
+const STRUCT_CLASS = 2;
 const FIRST_NUMERIC_CLASS = 6; // mxDOUBLE_CLASS; lower ones are cell, struct, object, char and sparse
 const LAST_NUMERIC_CLASS = 13;
 
@@ -36,8 +37,32 @@ function numbers({ type, data }) {
     return out;
 }
 
+/** Add the numeric matrix in data to vars; a single struct adds its fields as "name.field". */
+function addMatrix(vars, data, field) {
+    const flags = element(data, 0, true);
+    const cls = flags.data.readUInt32LE(0) & 0xff;
+    const dims = element(data, flags.next, true);
+    const ownName = element(data, dims.next, true);
+    const name = field || ownName.data.toString('latin1');
+
+    if (cls >= FIRST_NUMERIC_CLASS && cls <= LAST_NUMERIC_CLASS) {
+        vars.set(name, { dims: numbers(dims), values: numbers(element(data, ownName.next, true)) });
+    } else if (cls === STRUCT_CLASS && numbers(dims).every(d => d === 1)) {
+        const width = element(data, ownName.next, true);
+        const names = element(data, width.next, true);
+        const size = numbers(width)[0];
+        let pos = names.next;
+        for (let i = 0; i + size <= names.data.length; i += size) {
+            const value = element(data, pos, true);
+            pos = value.next;
+            if (value.data.length === 0) { continue; }
+            addMatrix(vars, value.data, name + '.' + names.data.toString('latin1', i, i + size).split('\0')[0]);
+        }
+    }
+}
+
 /**
- * Numeric variables of a .mat file.
+ * Numeric variables of a .mat file, including struct fields as "variable.field".
  * @param {Buffer} buf
  * @returns {Map<string, {dims:number[], values:number[]}>} values in column order
  */
@@ -56,17 +81,7 @@ function readMat(buf) {
         let el = element(buf, pos, false);
         pos = el.next;
         if (el.type === MI_COMPRESSED) { el = element(zlib.inflateSync(el.data), 0, false); }
-        if (el.type !== MI_MATRIX || el.data.length === 0) { continue; }
-
-        const flags = element(el.data, 0, true);
-        const cls = flags.data.readUInt32LE(0) & 0xff;
-        if (cls < FIRST_NUMERIC_CLASS || cls > LAST_NUMERIC_CLASS) { continue; }
-        const dims = element(el.data, flags.next, true);
-        const name = element(el.data, dims.next, true);
-        vars.set(name.data.toString('latin1'), {
-            dims: numbers(dims),
-            values: numbers(element(el.data, name.next, true))
-        });
+        if (el.type === MI_MATRIX && el.data.length > 0) { addMatrix(vars, el.data); }
     }
     return vars;
 }

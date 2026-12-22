@@ -1,0 +1,39 @@
+{
+  "name": "UPM spherical roller bearing, 500 rpm",
+  "source": "https://zenodo.org/records/8241764",
+  "licence": "CC BY 4.0",
+  "notes": [
+    "Universidad Politecnica de Madrid (CITEF). FAG 22205E1KC3 with milled defects 0.007 to 0.032 mm deep, 400 kg load. The label ball stands for the rolling elements.",
+    "500 rpm is the stated speed, not a tachometer reading; the race defect lines fit 496 to 502 rpm. With nominalRpm instead, the estimate locks on unrelated lines at 480 and 540 rpm in many segments. The unit of the samples is not stated: bearing findings do not depend on it, unbalance and misalignment findings do.",
+    "Orders from table 1 of doi.org/10.3390/s20123493. The paper lists 5.4030 for BSF by a formula without the factor 1/2; halved here."
+  ],
+  "defaults": {
+    "sampleRate": 40000,
+    "unit": "g",
+    "column": "Rod_1",
+    "rpm": 500,
+    "bearing": {
+      "bpfo": 6.1852,
+      "bpfi": 8.8148,
+      "bsf": 2.7015,
+      "ftf": 0.4123
+    }
+  },
+  "records": [
+    {"name": "500_S1_EE_F0_R1", "file": "01_500_S1_EE_F0_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/01_500_S1_EE_F0_R1.mat/content", "fault": "none"},
+    {"name": "500_S1_EE_F0_R2", "file": "02_500_S1_EE_F0_R2.mat", "url": "https://zenodo.org/api/records/8241764/files/02_500_S1_EE_F0_R2.mat/content", "fault": "none"},
+    {"name": "500_S1_EE_F0_R3", "file": "03_500_S1_EE_F0_R3.mat", "url": "https://zenodo.org/api/records/8241764/files/03_500_S1_EE_F0_R3.mat/content", "fault": "none"},
+    {"name": "500_S1_OR_F1_R1", "file": "04_500_S1_OR_F1_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/04_500_S1_OR_F1_R1.mat/content", "fault": "outer-race"},
+    {"name": "500_S1_IR_F1_R1", "file": "05_500_S1_IR_F1_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/05_500_S1_IR_F1_R1.mat/content", "fault": "inner-race"},
+    {"name": "500_S1_RE_F1_R1", "file": "06_500_S1_RE_F1_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/06_500_S1_RE_F1_R1.mat/content", "fault": "ball"},
+    {"name": "500_S1_OR_F2_R1", "file": "07_500_S1_OR_F2_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/07_500_S1_OR_F2_R1.mat/content", "fault": "outer-race"},
+    {"name": "500_S1_IR_F2_R1", "file": "08_500_S1_IR_F2_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/08_500_S1_IR_F2_R1.mat/content", "fault": "inner-race"},
+    {"name": "500_S1_RE_F2_R1", "file": "09_500_S1_RE_F2_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/09_500_S1_RE_F2_R1.mat/content", "fault": "ball"},
+    {"name": "500_S1_OR_F3_R1", "file": "10_500_S1_OR_F3_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/10_500_S1_OR_F3_R1.mat/content", "fault": "outer-race"},
+    {"name": "500_S1_IR_F3_R1", "file": "11_500_S1_IR_F3_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/11_500_S1_IR_F3_R1.mat/content", "fault": "inner-race"},
+    {"name": "500_S1_RE_F3_R1", "file": "12_500_S1_RE_F3_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/12_500_S1_RE_F3_R1.mat/content", "fault": "ball"},
+    {"name": "500_S1_OR_F4_R1", "file": "13_500_S1_OR_F4_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/13_500_S1_OR_F4_R1.mat/content", "fault": "outer-race"},
+    {"name": "500_S1_IR_F4_R1", "file": "14_500_S1_IR_F4_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/14_500_S1_IR_F4_R1.mat/content", "fault": "inner-race"},
+    {"name": "500_S1_RE_F4_R1", "file": "15_500_S1_RE_F4_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/15_500_S1_RE_F4_R1.mat/content", "fault": "ball"}
+  ]
+}

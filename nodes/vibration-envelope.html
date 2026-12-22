@@ -100,8 +100,8 @@
         <dd>The waveform samples (the input property is configurable).</dd>
         <dt class="optional">sampleRate <span class="property-type">number</span></dt>
         <dd>Sampling rate in Hz. Overrides the node setting.</dd>
-        <dt class="optional">band <span class="property-type">[number, number]</span></dt>
-        <dd>Band-pass edges in Hz. Overrides the node setting.</dd>
+        <dt class="optional">band <span class="property-type">[number, number] | 'auto'</span></dt>
+        <dd>Band-pass edges in Hz. Overrides the node setting. <code>'auto'</code> chooses the most impulsive band of each message.</dd>
     </dl>
     <h3>Outputs</h3>
     <dl class="message-properties">

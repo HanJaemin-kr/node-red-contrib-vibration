@@ -14,7 +14,8 @@ node bench/run.js pump.csv --rate 12800 --rpm 1480 --bearing 9,7.94,39.04
 - `--unit` is the unit of the samples: `g` (default), `m/s2`, `mm/s`, `in/s`, `um` or `mil`.
 - Text files hold one sample per line, separated by commas, semicolons, tabs or spaces, with or without a header.
   With several columns, choose one by name or number: `--column x`.
-- MATLAB `.mat` files work too (v5 to v7, not v7.3): `--column` is the variable name, and may contain one `*`.
+- MATLAB `.mat` files work too (v5 to v7, not v7.3): `--column` is the variable name (`bearing.gs` for a
+  struct field), and may contain one `*`.
 
 The report lists the findings and in how many one-second segments each appeared. See `--help` for the other options.
 
@@ -24,9 +25,15 @@ The report lists the findings and in how many one-second segments each appeared.
 node bench/run.js bench/datasets/cwru.json --download
 ```
 
-This downloads 64 recordings (187 MB) from the
-[CWRU Bearing Data Center](https://engineering.case.edu/bearingdatacenter) into `bench/data/`, which git ignores, and
-compares the findings with the known faults. Later runs work offline.
+This downloads the recordings into `bench/data/`, which git ignores, and compares the findings with the known faults.
+Later runs work offline.
+
+| Dataset | Recordings | Download | Licence |
+|---|---|---|---|
+| `cwru.json`: [CWRU](https://engineering.case.edu/bearingdatacenter), drive end | 64 | 187 MB | none stated |
+| `cwru-fan-end.json`: same rig, fan end | 49 | 159 MB | none stated |
+| `mfpt.json`: [MFPT test rig](https://github.com/mathworks/RollingElementBearingFaultDiagnosis-Data) | 20 | 42 MB | CC BY-NC-SA 4.0 |
+| `upm-spherical.json`: [UPM spherical roller bearing](https://zenodo.org/records/8241764) | 15 | 700 MB, slow server | CC BY 4.0 |
 
 ## Your own dataset
 
@@ -54,38 +61,60 @@ node bench/run.js my-data/dataset.json
 
 - `fault` is what was really found: `none`, `outer-race`, `inner-race`, `ball`, `cage`, `unbalance` or `misalignment`.
   Leave it out when unknown: the findings are listed but not scored.
-- `column` and `band` can also be set per record or in `defaults`.
+- `column` and `band` (`[low, high]` or `"auto"`) can also be set per record or in `defaults`.
 - `url` (https) makes a record downloadable with `--download`.
 
 To share a public dataset, add its JSON to `bench/datasets/` with a link to the source and its licence. Do not commit
 recordings unless their licence allows it.
 
-## Results with the default settings
+## Results
 
-CWRU, 12 kHz, one-second segments. Full reports: [drive end](results/cwru.md), [fan end](results/cwru-fan-end.md)
-(`bench/datasets/cwru-fan-end.json`, 49 recordings).
+One-second segments. A finding counts for a recording when it appears in more than half of its segments. Each cell is
+the default 500-2000 Hz envelope band, then `--band auto`. Full reports are in [results/](results/).
 
-| True fault | Drive end (6205) | Fan end (6203) |
-|---|---|---|
-| Outer race | 22/28 (79%) | 11/21 (52%) |
-| Inner race | 8/16 (50%) | 7/12 (58%) |
-| Ball | 4/16 (25%) | 0/12 (0%) |
-| Healthy, false alarm | 0/4 (0%) | 1/4 (25%) |
+| True fault | CWRU drive end | CWRU fan end | MFPT | UPM |
+|---|---|---|---|---|
+| Outer race | 22/28, auto 23/28 | 11/21, auto 14/21 | 10/10, auto 10/10 | 4/4, auto 2/4 |
+| Inner race | 8/16, auto 12/16 | 7/12, auto 12/12 | 7/7, auto 7/7 | 4/4, auto 4/4 |
+| Ball or roller | 4/16, auto 4/16 | 0/12, auto 0/12 | - | 0/4, auto 0/4 |
+| Healthy, false alarm | 0/4, auto 0/4 | 1/4, auto 0/4 | 0/3, auto 0/3 | 0/3, auto 0/3 |
 
-A finding counts for a recording when it appears in more than half of its segments. This is one test rig with seeded
-faults and only four healthy recordings, seen by two sensors, so it says little about real machines.
+The rules were tuned on CWRU. MFPT was only used to confirm the automatic band, and UPM was scored after the
+rules were fixed, so those two columns say more about an unknown machine. For UPM the stated speed is given as measured, for the
+reason below.
 
-What is known about the misses:
+## Limits of these results
 
-- **Ball faults, fan end.** BSF of the 6203 is 1.99 times the shaft speed, so one vibration signal cannot tell a ball fault
-  from a shaft harmonic. The finding is withheld with a warning.
-- **Ball faults, drive end.** Only the 0.028" faults show clear lines, at 2x and 4x BSF.
-- **Envelope band.** The default 500-2000 Hz misses drive-end faults that a wider band finds: with `--band 500,5900`,
-  inner race goes from 8 to 12 of 16. In return, 4 of 16 ball-fault recordings are reported as another fault.
+**What the diagnosis gets wrong**
 
-Record length used to matter: with `--seconds 10`, 3 of 4 healthy drive-end recordings got a finding, and 4 of 4 fan-end
-ones. Averaging over blocks of 30 revolutions, chosen on the drive end alone, brings that to 0 of 4 and 1 of 4.
-The rule for frequencies that coincide with a shaft harmonic came from the fan-end results, so it still needs a check on other machines.
+- **Ball and roller faults are mostly missed**: 4 of 32. On the CWRU drive end only the 0.028" faults show clear lines, at
+  2x and 4x BSF. On the fan end BSF of the 6203 is 1.99 times the shaft speed, which one vibration signal cannot tell from
+  a shaft harmonic, so the finding is withheld with a warning. Some are reported as another fault: with 5 s segments all
+  4 UPM roller faults come out as `cage`.
+- **No envelope band suits every machine.** `auto` finds more on CWRU but loses 2 of 4 outer-race faults on UPM, so it is not
+  the default. Try both on a machine whose condition you know.
+- **The estimated speed can be wrong.** Without a clear 1X peak the estimate may lock on an unrelated line within 10% of the
+  nominal speed. On UPM with 10 s segments this cuts inner-race faults from 4/4 to 2/4 and outer-race faults from 4/4 to 1/4.
+  Send a measured `msg.rpm` when you can.
+- **The result depends on record length.** With 5 s segments and the default band, 2 of 3 healthy UPM recordings get a `cage`
+  finding (none with 1 s or 10 s). On the CWRU fan end, `auto` raises 1 false alarm in 4 with 5 s and 10 s, none with 1 s.
+
+**What the datasets cannot show**
+
+- **False alarm rate.** There are 10 healthy recordings from 3 rigs (the 4 from CWRU are seen by two sensors). Even no
+  alarm at all in 10 would be compatible with a true rate of up to 26% (95% confidence).
+- **Independent cases.** Many recordings are the same damaged bearing at another load: the 16 drive-end inner-race recordings
+  come from 4 fault sizes. The percentages are less certain than the counts suggest.
+- **Natural damage.** The CWRU and UPM faults were machined into good bearings on test rigs. Wear, lubrication problems and the noise
+  of real pumps, fans and gearboxes are not covered.
+- **Fair comparison within CWRU.** Healthy recordings are sampled at 48 kHz, faulty ones at 12 kHz. An automatic band without
+  an upper limit chose 22.5-23.5 kHz for a healthy one, where no faulty recording has data, and looked better than it was. It
+  now stops at 10 kHz.
+- **Other findings.** No recording is labelled `cage`, `unbalance` or `misalignment`, so these are not tested at all, nor are
+  changing speed, speeds below 500 rpm, and velocity or displacement input.
+
+The [University of Ottawa dataset](https://data.mendeley.com/datasets/y2px5tg92h/5) (CC BY 4.0) would help with the first and last
+point: 20 healthy bearings and cage faults. Its site does not allow scripted downloads, so it has to be fetched in a browser.
 
 Tuning on a dataset and then quoting the score on the same dataset overstates the result. Check a changed setting on
 recordings that were not used to choose it.

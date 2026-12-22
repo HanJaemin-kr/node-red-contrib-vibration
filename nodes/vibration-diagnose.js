@@ -71,7 +71,7 @@ module.exports = function (RED) {
                 const sr = resolveSampleRate(msg, config.sampleRate);
                 const runOpts = Object.assign({}, opts, {
                     rpm: msg.rpm,
-                    band: Array.isArray(msg.band) ? msg.band : opts.band,
+                    band: Array.isArray(msg.band) || msg.band === 'auto' ? msg.band : opts.band,
                     bearing: msg.bearing != null ? msg.bearing : opts.bearing
                 });
                 const result = roundDeep(analyze(samples, sr, runOpts), decimals);

@@ -9,8 +9,8 @@
         <dd>サンプリング周波数（Hz）。ノード設定を上書きします。</dd>
         <dt class="optional">rpm <span class="property-type">number</span></dt>
         <dd>実測の軸回転速度（rpm）。指定された場合は回転速度の推定をスキップします。</dd>
-        <dt class="optional">band <span class="property-type">[number, number]</span></dt>
-        <dd>エンベロープ帯域 <code>[low, high]</code>（Hz）。ノードの帯域設定を上書きします。</dd>
+        <dt class="optional">band <span class="property-type">[number, number] | 'auto'</span></dt>
+        <dd>エンベロープ帯域 <code>[low, high]</code>（Hz）。ノードの帯域設定を上書きします。 <code>'auto'</code> はメッセージごとに最も衝撃的な帯域を選びます。</dd>
         <dt class="optional">bearing <span class="property-type">object</span></dt>
         <dd>軸受設定を上書きします: <code>{balls, ballDiameter, pitchDiameter, contactAngle}</code>
             または <code>{bpfo, bpfi, bsf, ftf}</code>（次数、軸回転速度の倍数）。</dd>
