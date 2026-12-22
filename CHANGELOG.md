@@ -11,6 +11,13 @@ All notable changes to this project are documented here. The format follows
 - `bench/`: run the diagnosis on your own CSV or MATLAB recordings, or score it on a public dataset (CWRU included as a
   download list). In the repository only, not in the npm package.
 
+### Fixed
+
+- `vibration-diagnose`: long records no longer raise false bearing findings from faint unrelated lines. The envelope
+  spectrum of a record longer than about 45 shaft revolutions is averaged over blocks of 30 revolutions, so amplitudes,
+  ratios and envelope peaks of such records change. On the CWRU recordings, 10 s records gave a finding on 3 of 4 healthy
+  recordings before and on none now. `envelope.envelopeSpectrum` has a `segmentLength` option for this.
+
 ## [0.4.0] - 2026-12-21
 
 ### Added

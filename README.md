@@ -113,6 +113,7 @@ Fault-cause indicators from a vibration waveform (acceleration, velocity or disp
 - **Bearing defects**: BPFO, BPFI, BSF and FTF from bearing geometry (balls, ball and pitch diameter,
   contact angle) or catalogue orders, each with its envelope amplitude, ratio to the surrounding
   background and number of consecutive harmonics. `msg.bearing` overrides the setting.
+  Records longer than about 45 shaft revolutions are averaged in blocks of 30, so a longer record gives a steadier result.
 - **Findings** (optional): `outer-race`, `inner-race`, `ball`, `cage` when 1x and 2x of a defect
   frequency stand out (high confidence with 3+ harmonics, or inner-race lines with 1X sidebands);
   `unbalance` when 1X dominates and `misalignment` when 2X is strong.

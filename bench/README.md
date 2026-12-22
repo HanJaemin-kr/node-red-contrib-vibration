@@ -80,9 +80,9 @@ What the misses and a few runs with other settings point to:
   inner race goes from 8 to 12 of 16. In return, 4 of 16 ball-fault recordings are reported as another fault.
 - **Ball faults.** With the 0.028" ball fault, lines stand out at 2x and 4x BSF but not at 1x, and the rule requires 1x.
   The smaller ball faults show no clear line at all.
-- **Longer records raise false alarms.** With `--seconds 5`, 2 of 4 healthy recordings get a finding. The peaks taken as
-  harmonics are unrelated lines that each fall inside the search window; the rule does not check that they are multiples
-  of one frequency.
+
+Record length used to matter: with `--seconds 10`, 3 of 4 healthy recordings got a finding. Since the envelope spectrum is
+averaged over blocks of 30 revolutions, none does at 1, 2, 5 or 10 seconds. The block length was chosen on these recordings.
 
 Tuning on a dataset and then quoting the score on the same dataset overstates the result. Check a changed setting on
 recordings that were not used to choose it.

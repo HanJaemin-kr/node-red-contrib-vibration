@@ -25,6 +25,20 @@ describe('lib/envelope', function () {
         spec.warnings.should.eql([]);
     });
 
+    it('averages segments: same line amplitude, coarser resolution', function () {
+        const fs = 8192, n = 8 * fs;
+        const x = Array.from({ length: n }, (_, i) => (1 + 0.5 * Math.sin(2 * Math.PI * 88 * i / fs)) * Math.sin(2 * Math.PI * 2000 * i / fs));
+        const band = [1500, 2500];
+        const spec = envelopeSpectrum(x, fs, { band, segmentLength: fs });
+        spec.resolution.should.equal(1);
+        const top = fft.peaks(spec, 1)[0];
+        top.frequency.should.be.approximately(88, 1);
+        top.amplitude.should.be.approximately(0.5, 0.02);
+        // Shorter than 1.5 segments: one spectrum, as without the option.
+        envelopeSpectrum(x.slice(0, fs), fs, { band, segmentLength: fs }).should.eql(envelopeSpectrum(x.slice(0, fs), fs, { band }));
+        (() => envelopeSpectrum(x, fs, { band, segmentLength: 1.5 })).should.throw(/segmentLength/);
+    });
+
     it('returns an envelope as long as the input', function () {
         const x = sig.tone(1000, 8000, 1000, 1);
         const e = envelope(x, 8000, { band: [500, 1500] });

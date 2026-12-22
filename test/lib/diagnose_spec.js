@@ -3,6 +3,8 @@
 require('should');
 const { faultOrders } = require('../../lib/bearing');
 const { analyze } = require('../../lib/diagnose');
+const { envelopeSpectrum } = require('../../lib/envelope');
+const { indicator } = require('../../lib/indicators');
 const sig = require('../signals');
 
 // SKF 6205 deep-groove ball bearing (CWRU drive end).
@@ -32,6 +34,32 @@ describe('lib/diagnose analyze', function () {
         r.bearing.BPFO.harmonics.should.be.aboveOrEqual(3);
         r.findings[0].should.containDeep({ fault: 'outer-race', confidence: 'high' });
         r.findings.map(f => f.fault).should.not.containEql('inner-race');
+    });
+
+    describe('on a 10 s record', function () {
+        const long = 10 * fs;
+
+        it('ignores faint unrelated lines near the defect frequencies', function () {
+            // Each line is within 1 % of a BPFO multiple, but they are not multiples of one frequency.
+            const lines = [0.992, 1.009, 1.008, 0.993].map((k, i) => k * (i + 1) * orders.BPFO * shaftHz);
+            const modulated = Array.from({ length: long }, (_, i) => {
+                const t = i / fs;
+                const m = lines.reduce((s, f) => s + 0.008 * Math.sin(2 * Math.PI * f * t), 1);
+                return m * Math.sin(2 * Math.PI * 3000 * t);
+            });
+            const x = sig.add(modulated, sig.noise(long, 0.3, 5));
+            // The lines do stand out in one spectrum of the whole record.
+            indicator(envelopeSpectrum(x, fs, { band: [2000, 4000] }), orders.BPFO * shaftHz).harmonics.should.be.aboveOrEqual(2);
+            run(x, { rpm }).findings.should.eql([]);
+        });
+
+        it('still detects an outer-race defect', function () {
+            const x = sig.add(
+                sig.impacts(long, fs, { faultHz: orders.BPFO * shaftHz, amp: 0.1 }),
+                sig.noise(long, 0.1, 11)
+            );
+            run(x, { rpm }).findings[0].should.containDeep({ fault: 'outer-race', confidence: 'high' });
+        });
     });
 
     it('detects an inner-race defect with 1X sidebands', function () {
