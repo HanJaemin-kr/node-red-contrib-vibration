@@ -8,7 +8,7 @@ const zlib = require('node:zlib');
 const { spawnSync } = require('node:child_process');
 const { readMat } = require('../../bench/lib/mat');
 const { fromMat, fromText } = require('../../bench/lib/read');
-const { loadManifest, download } = require('../../bench/lib/manifest');
+const { loadManifest, download, cachedRecording } = require('../../bench/lib/manifest');
 const { scoreRecord, reported, summarize } = require('../../bench/lib/score');
 const { noise, add, impacts } = require('../signals');
 
@@ -25,10 +25,11 @@ function el(type, data) {
 
 function int32(...v) { return Buffer.from(Int32Array.from(v).buffer); }
 
-function matrix(name, values, dims = [values.length, 1], cls = 6) {
+function matrix(name, values, dims = [values.length, 1], cls = 6, imaginary) {
     return el(14, Buffer.concat([
-        el(6, int32(cls, 0)), el(5, int32(...dims)), el(1, Buffer.from(name)),
-        el(9, Buffer.from(Float64Array.from(values).buffer))
+        el(6, int32(cls | (imaginary ? 0x0800 : 0), 0)), el(5, int32(...dims)), el(1, Buffer.from(name)),
+        el(9, Buffer.from(Float64Array.from(values).buffer)),
+        ...(imaginary ? [el(9, Buffer.from(Float64Array.from(imaginary).buffer))] : [])
     ]));
 }
 
@@ -109,6 +110,12 @@ describe('bench', function () {
             (() => fromMat(mat(matrix('m', [1, NaN])))).should.throw(/sample 2/);
         });
 
+        it('rejects a complex waveform but allows selecting a real variable', function () {
+            const data = mat(matrix('complex', [1, 2], [2, 1], 6, [3, 4]), matrix('real', [5, 6]));
+            (() => fromMat(data, 'complex')).should.throw(/complex/);
+            fromMat(data, 'real').should.eql([5, 6]);
+        });
+
         it('reads text with and without a header', function () {
             fromText('1\n2\n\n3\n').should.eql([1, 2, 3]);
             fromText('unit: g\ntime,"x"\n0,1.5\n1,2e-1\n', 'x').should.eql([1.5, 0.2]);
@@ -156,7 +163,7 @@ describe('bench', function () {
                 global.fetch = async url => (++calls === 1 ? reply('', { ok: false, status: 503 }) : reply(url.split('/').pop()));
                 await download([rec('a.csv.part'), rec('a.csv')], dir, undefined, 1);
                 calls.should.equal(3);
-                fs.readdirSync(dir).sort().should.eql(['a.csv', 'a.csv.part']);
+                fs.readdirSync(dir).sort().should.eql(['a.csv', 'a.csv.download-source', 'a.csv.part', 'a.csv.part.download-source']);
                 fs.readFileSync(path.join(dir, 'a.csv'), 'utf8').should.equal('a.csv');
             });
 
@@ -168,13 +175,84 @@ describe('bench', function () {
                 fs.readdirSync(dir).should.eql([]);
             });
 
+            it('checks every redirect before fetching it', async function () {
+                const calls = [];
+                global.fetch = async (url, options) => {
+                    calls.push(url);
+                    options.redirect.should.equal('manual');
+                    return reply('', { ok: false, status: 302, headers: new Headers({ location: 'http://example.invalid/a' }) });
+                };
+                await download([rec('a.csv')], dir, undefined, 1).should.be.rejectedWith(/not https/);
+                calls.should.eql(Array(3).fill(rec('a.csv').url));
+            });
+
+            it('follows relative HTTPS redirects and reuses a matching cache offline', async function () {
+                const calls = [];
+                global.fetch = async url => {
+                    calls.push(url);
+                    return calls.length === 1
+                        ? reply('', { ok: false, status: 302, headers: new Headers({ location: '/recording' }) })
+                        : reply('waveform');
+                };
+                const record = rec('a.csv');
+                await download([record], dir, undefined, 1);
+                await download([record], dir, undefined, 1);
+                calls.should.eql([record.url, 'https://example.invalid/recording']);
+                fs.readFileSync(cachedRecording(dir, record), 'utf8').should.equal('waveform');
+                (() => cachedRecording(dir, { ...record, url: 'https://example.invalid/other' })).should.throw(/source/);
+            });
+
+            it('does not reuse a recording downloaded from another URL', async function () {
+                global.fetch = async url => reply(url);
+                await download([rec('a.csv')], dir, undefined, 1);
+                await download([{ ...rec('a.csv'), url: 'https://example.invalid/other' }], dir, undefined, 1)
+                    .should.be.rejectedWith(/source/);
+                fs.readFileSync(path.join(dir, 'a.csv'), 'utf8').should.equal(rec('a.csv').url);
+            });
+
+            it('rejects conflicting URLs for the same recording', async function () {
+                global.fetch = async url => reply(url);
+                await download([rec('a.csv'), { ...rec('a.csv'), url: 'https://example.invalid/other' }], dir, undefined, 1)
+                    .should.be.rejectedWith(/source/);
+            });
+
+            it('rechecks the recording path after a download', async function () {
+                const outside = fs.mkdtempSync(path.join(tmp, 'out-'));
+                global.fetch = async () => {
+                    fs.symlinkSync(outside, path.join(dir, 'sub'), 'junction');
+                    return reply('x');
+                };
+                await download([rec('sub/a.csv')], dir, undefined, 1).should.be.rejectedWith(/symbolic link/);
+                fs.readdirSync(outside).should.eql([]);
+            });
+
+            it('uses the resolved filename for its source record', async function () {
+                global.fetch = async () => reply('x');
+                const record = { ...rec('a.csv'), file: 'a.csv/.' };
+                await download([record], dir, undefined, 1);
+                fs.readFileSync(cachedRecording(dir, rec('a.csv')), 'utf8').should.equal('x');
+            });
+
             it('does not write through a symbolic link', async function () {
                 const outside = fs.mkdtempSync(path.join(tmp, 'out-'));
                 fs.symlinkSync(outside, path.join(dir, 'sub'), 'junction');
                 global.fetch = async () => reply('x');
                 await download([rec('sub/a.csv')], dir, undefined, 1).should.be.rejectedWith(/symbolic link/);
                 fs.readdirSync(outside).should.eql([]);
+                await download([rec('sub/nested/a.csv')], dir, undefined, 1).should.be.rejectedWith(/symbolic link/);
+                fs.readdirSync(outside).should.eql([]);
+                fs.writeFileSync(path.join(outside, 'existing.csv'), '1');
+                (() => cachedRecording(dir, rec('sub/existing.csv'))).should.throw(/symbolic link/);
+                await download([rec('sub/existing.csv')], dir, undefined, 1).should.be.rejectedWith(/symbolic link/);
             });
+        });
+
+        it('allows local recordings and rejects an unknown download source', function () {
+            const file = path.join(tmp, 'manual.csv');
+            fs.writeFileSync(file, '1');
+            cachedRecording(tmp, { ...ok, file: 'manual.csv' }).should.equal(file);
+            (() => cachedRecording(tmp, { ...ok, file: 'manual.csv', url: 'https://example.invalid/a' })).should.throw(/source is unknown/);
+            (() => cachedRecording(tmp, { ...ok, file: '../manual.csv' })).should.throw(/outside/);
         });
 
         it('ships a valid CWRU dataset', function () {
@@ -217,6 +295,22 @@ describe('bench', function () {
             const r = run(f, '--rate', String(FS), '--rpm', '1500', '--bearing', '9,7.94,39.04');
             r.stderr.should.equal('');
             r.stdout.should.match(/\| pump\.csv \| unknown \| 2 \| outer-race 2/);
+        });
+
+        it('checks cached sources when running without --download', function () {
+            const dir = fs.mkdtempSync(path.join(tmp, 'offline-'));
+            const manifest = path.join(dir, 'dataset.json');
+            const record = { file: 'a.csv', url: 'https://example.invalid/a', sampleRate: FS, rpm: 1500 };
+            fs.writeFileSync(manifest, JSON.stringify({ records: [record] }));
+            fs.writeFileSync(path.join(dir, record.file), noise(FS, 1).join('\n'));
+            fs.writeFileSync(path.join(dir, record.file + '.download-source'), record.url);
+            const offline = run(manifest, '--data', dir);
+            offline.stderr.should.equal('');
+            offline.status.should.equal(0);
+            fs.writeFileSync(path.join(dir, record.file + '.download-source'), record.url + '2');
+            const result = run(manifest, '--data', dir);
+            result.status.should.equal(1);
+            result.stderr.should.match(/cached download source differs/);
         });
 
         it('says what is missing', function () {

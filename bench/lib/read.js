@@ -23,7 +23,8 @@ function fromMat(buf, column) {
     const vars = readMat(buf);
     const vectors = [...vars].filter(([, v]) => v.values.length > 1);
     const name = pick(vectors.map(([n]) => n), column, 'variable');
-    const { dims, values } = vars.get(name);
+    const { complex, dims, values } = vars.get(name);
+    if (complex) { throw new RangeError('"' + name + '" contains complex samples; only real vectors are supported'); }
     if (dims.filter(d => d !== 1).length > 1) {
         throw new RangeError('"' + name + '" is a ' + dims.join('x') + ' matrix; only vectors are supported');
     }

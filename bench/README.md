@@ -26,7 +26,9 @@ node bench/run.js bench/datasets/cwru.json --download
 ```
 
 This downloads the recordings into `bench/data/`, which git ignores, and compares the findings with the known faults.
-Later runs work offline.
+Later runs work offline. Each downloaded file has a small `.download-source` companion file recording its URL.
+If a cache predates this check or a URL changes, use a fresh `--data` directory to download again. For recordings
+you have obtained yourself, leave out the `url` field.
 
 | Dataset | Recordings | Download | Licence |
 |---|---|---|---|
