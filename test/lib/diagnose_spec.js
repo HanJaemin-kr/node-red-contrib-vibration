@@ -4,6 +4,7 @@ require('should');
 const { faultOrders } = require('../../lib/bearing');
 const { analyze } = require('../../lib/diagnose');
 const { envelopeSpectrum } = require('../../lib/envelope');
+const { peaks } = require('../../lib/fft');
 const { indicator } = require('../../lib/indicators');
 const sig = require('../signals');
 
@@ -78,6 +79,16 @@ describe('lib/diagnose analyze', function () {
                 sig.noise(long, 0.1, 11)
             );
             run(x, { rpm }).findings[0].should.containDeep({ fault: 'outer-race', confidence: 'high' });
+        });
+
+        it('takes amplitudes and peaks from the whole record, so they do not depend on the averaging', function () {
+            const freq = orders.BPFO * shaftHz;
+            const x = sig.add(sig.impacts(long, fs, { faultHz: freq, amp: 0.1 }), sig.noise(long, 0.1, 11));
+            const r = run(x, { rpm });
+            const whole = envelopeSpectrum(x, fs, { band: [2000, 4000] });
+            r.bearing.BPFO.amp.should.equal(indicator(whole, freq).amp);
+            r.bearing.BPFO.ratio.should.be.below(indicator(whole, freq).ratio);
+            r.envelope.peaks[0].amplitude.should.equal(peaks(whole, 1)[0].amplitude);
         });
     });
 

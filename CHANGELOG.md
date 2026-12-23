@@ -20,9 +20,11 @@ All notable changes to this project are documented here. The format follows
   recordings with 10 s segments and a nominal speed, this finds 4 of 4 outer-race and 4 of 4 inner-race faults instead of 1 and 2.
   `fft.averagedSpectrum` is new for this.
 - `vibration-diagnose`: long records no longer raise false bearing findings from faint unrelated lines. The envelope
-  spectrum of a record longer than about 45 shaft revolutions is averaged over blocks of 30 revolutions, so amplitudes,
-  ratios and envelope peaks of such records change. On the CWRU recordings, 10 s records gave a finding on 3 of 4 healthy
-  recordings before and on none now. `envelope.envelopeSpectrum` has a `segmentLength` option for this.
+  spectrum of a record longer than about 45 shaft revolutions is averaged over blocks of 30 revolutions for `ratio`, `harmonics`
+  and findings. On the CWRU recordings, 10 s records gave a finding on 3 of 4 healthy recordings before and on none now.
+  **After updating:** `ratio` of such records is lower, often less than half, because it no longer grows with record length. If you
+  trend `bearing.*.ratio` or compare it with a baseline or limit, set those again (`msg.reset` restarts a trend). Amplitudes and
+  envelope peaks still come from the whole record.
 - `vibration-diagnose`: a `ball` finding no longer needs a line at 1x BSF; 2x and 4x BSF are enough. On the CWRU drive-end
   recordings this finds 4 of 16 ball faults instead of none.
 - `vibration-diagnose`: shaft harmonics are no longer reported as a bearing defect whose frequency coincides with them, such as

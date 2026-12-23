@@ -138,8 +138,7 @@ export namespace envelope {
         window?: WindowName;
     }
     function envelope(samples: Samples, sampleRate: number, opts?: EnvelopeOptions): { envelope: number[]; band: number[]; warnings: string[] };
-    /** segmentLength (samples): average the spectrum over segments when the signal holds at least 1.5 of them. */
-    function envelopeSpectrum(samples: Samples, sampleRate: number, opts?: EnvelopeOptions & { segmentLength?: number }): Spectrum & { band: number[]; warnings: string[] };
+    function envelopeSpectrum(samples: Samples, sampleRate: number, opts?: EnvelopeOptions): Spectrum & { band: number[]; warnings: string[] };
 }
 
 export type FaultName = 'BPFO' | 'BPFI' | 'BSF' | 'FTF';

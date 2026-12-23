@@ -29,14 +29,13 @@ describe('lib/envelope', function () {
         const fs = 8192, n = 8 * fs;
         const x = Array.from({ length: n }, (_, i) => (1 + 0.5 * Math.sin(2 * Math.PI * 88 * i / fs)) * Math.sin(2 * Math.PI * 2000 * i / fs));
         const band = [1500, 2500];
-        const spec = envelopeSpectrum(x, fs, { band, segmentLength: fs });
+        const spec = fft.averagedSpectrum(envelope(x, fs, { band }).envelope, fs, fs, { window: 'hann' });
         spec.resolution.should.equal(1);
         const top = fft.peaks(spec, 1)[0];
         top.frequency.should.be.approximately(88, 1);
         top.amplitude.should.be.approximately(0.5, 0.02);
-        // Shorter than 1.5 segments: one spectrum, as without the option.
-        envelopeSpectrum(x.slice(0, fs), fs, { band, segmentLength: fs }).should.eql(envelopeSpectrum(x.slice(0, fs), fs, { band }));
-        (() => envelopeSpectrum(x, fs, { band, segmentLength: 1.5 })).should.throw(/segmentLength/);
+        // Shorter than 1.5 segments: one plain spectrum.
+        fft.averagedSpectrum(x.slice(0, fs), fs, fs).should.eql(fft.spectrum(x.slice(0, fs), fs));
     });
 
     it('returns an envelope as long as the input', function () {
