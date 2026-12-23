@@ -36,6 +36,7 @@ describe('lib/envelope', function () {
         top.amplitude.should.be.approximately(0.5, 0.02);
         // Shorter than 1.5 segments: one plain spectrum.
         fft.averagedSpectrum(x.slice(0, fs), fs, fs).should.eql(fft.spectrum(x.slice(0, fs), fs));
+        for (const bad of [undefined, 0, 1.5]) { (() => fft.averagedSpectrum(x, fs, bad)).should.throw(/segment length/); }
     });
 
     it('returns an envelope as long as the input', function () {

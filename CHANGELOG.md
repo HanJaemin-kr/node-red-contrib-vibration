@@ -22,13 +22,15 @@ All notable changes to this project are documented here. The format follows
 - `vibration-diagnose`: long records no longer raise false bearing findings from faint unrelated lines. The envelope
   spectrum of a record longer than about 45 shaft revolutions is averaged over blocks of 30 revolutions for `ratio`, `harmonics`
   and findings. On the CWRU recordings, 10 s records gave a finding on 3 of 4 healthy recordings before and on none now.
+  Weak faults in long records can now be missed: with 10 s records, CWRU drive-end inner-race faults are found in 8 of 16 recordings
+  instead of 16, but before, most recordings got a finding whatever their condition.
   **After updating:** `ratio` of such records is lower, often less than half, because it no longer grows with record length. If you
   trend `bearing.*.ratio` or compare it with a baseline or limit, set those again (`msg.reset` restarts a trend). Amplitudes and
   envelope peaks still come from the whole record.
 - `vibration-diagnose`: a `ball` finding no longer needs a line at 1x BSF; 2x and 4x BSF are enough. On the CWRU drive-end
   recordings this finds 4 of 16 ball faults instead of none.
 - `vibration-diagnose`: shaft harmonics are no longer reported as a bearing defect whose frequency coincides with them, such as
-  BSF of a 6203 (1.99X). The finding is withheld with a warning. On the CWRU fan-end recordings, 11 of 12 inner-race
+  BSF of a 6203 (1.99X). A finding within 1% of a shaft harmonic is withheld with a warning. On the CWRU fan-end recordings, 11 of 12 inner-race
   faults were also reported as `ball` before, and none is now.
 
 ## [0.4.0] - 2026-12-21

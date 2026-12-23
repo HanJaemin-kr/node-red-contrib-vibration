@@ -96,6 +96,9 @@ reason below.
 - **The estimated speed can be wrong in records shorter than 45 shaft revolutions.** Without a clear 1X peak the estimate may
   lock on an unrelated line within 10% of the nominal speed. On UPM with 5 s segments (42 revolutions) this cuts inner-race faults
   from 4/4 to 1/4. Longer records are averaged first, and 10 s segments find 4/4. Send a measured `msg.rpm` when you can.
+- **A longer record does not find more.** Averaging removed most false findings in long records, but also findings of weak faults:
+  with 10 s segments and the default band, 8 of 16 CWRU drive-end inner-race faults are found, as with 1 s. Version 0.4.0 found
+  all 16, but also gave a finding on 3 of 4 healthy recordings.
 - **A nominal speed 1.5% off already costs findings** when no 1X peak is found, because defect lines are searched within 1%.
   The `using nominal` warning marks these results.
 - **The result depends on record length.** With 5 s segments and the default band, 2 of 3 healthy UPM recordings get a `cage`

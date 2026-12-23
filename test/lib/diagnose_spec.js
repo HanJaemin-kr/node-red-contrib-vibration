@@ -56,6 +56,20 @@ describe('lib/diagnose analyze', function () {
         r.warnings.join().should.match(/BSF coincides with 2X/);
     });
 
+    it('reports an outer-race defect near a shaft harmonic in a short record', function () {
+        // BPFO of a 6203 is 3.05X: 1.7 % from 3X, but within the search window of a 0.25 s record.
+        const short = fs / 4;
+        const x = sig.add(sig.impacts(short, fs, { faultHz: 3.05 * shaftHz, amp: 0.5 }), sig.noise(short, 0.02, 21));
+        const r = run(x, { rpm, bearing: { bpfo: 3.05, bpfi: 4.95 } });
+        r.findings.map(f => f.fault).should.containEql('outer-race');
+    });
+
+    it('does not report a race defect as a ball defect when 2x BSF falls on it', function () {
+        const bearing = { balls: 9, ballDiameter: 1, pitchDiameter: 5.5, contactAngle: 0 };
+        const x = sig.add(sig.impacts(n, fs, { faultHz: faultOrders(bearing).BPFI * shaftHz, amp: 0.5 }), sig.noise(n, 0.02, 4));
+        run(x, { rpm, bearing }).findings.map(f => f.fault).should.eql(['inner-race']);
+    });
+
     describe('on a 10 s record', function () {
         const long = 10 * fs;
 
