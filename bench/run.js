@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parseArgs } = require('node:util');
 const { readSignal } = require('./lib/read');
-const { check, loadManifest, download, cachedRecording } = require('./lib/manifest');
+const { check, loadManifest, download, locate, verify } = require('./lib/manifest');
 const { scoreRecord, markdown } = require('./lib/score');
 
 const USAGE = `Run vibration-diagnose on recordings.
@@ -91,11 +91,12 @@ async function main(argv) {
     const results = [];
     const notes = new Set();
     for (const record of records) {
-        const file = path.extname(input) === '.json' ? cachedRecording(dir, record) : path.resolve(dir, record.file);
+        const file = locate(dir, record);
         if (!fs.existsSync(file)) {
             throw new Error(file + ' not found' + (record.url ? '; add --download to fetch it' : ''));
         }
         try {
+            if (record.sha256) { verify(record, fs.readFileSync(file)); }
             const score = scoreRecord(readSignal(file, record.column), record, opts);
             results.push({ record, score });
             score.warnings.forEach(w => notes.add(w));

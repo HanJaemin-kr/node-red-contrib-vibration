@@ -5,10 +5,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
+const { createHash } = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { readMat } = require('../../bench/lib/mat');
 const { fromMat, fromText } = require('../../bench/lib/read');
-const { loadManifest, download, cachedRecording } = require('../../bench/lib/manifest');
+const { loadManifest, download, locate, verify } = require('../../bench/lib/manifest');
 const { scoreRecord, reported, summarize } = require('../../bench/lib/score');
 const { noise, add, impacts } = require('../signals');
 
@@ -22,6 +23,8 @@ function el(type, data) {
     head.writeUInt32LE(data.length, 4);
     return Buffer.concat([head, data, Buffer.alloc((8 - data.length % 8) % 8)]);
 }
+
+const sha256 = text => createHash('sha256').update(text).digest('hex');
 
 function int32(...v) { return Buffer.from(Int32Array.from(v).buffer); }
 
@@ -144,6 +147,7 @@ describe('bench', function () {
             (() => loadManifest(write({ records: [ok, { ...ok, fault: 'outer' }] }))).should.throw(/record 2.*outer-race/);
             (() => loadManifest(write({ records: [{ ...ok, rpm: undefined }] }))).should.throw(/rpm/);
             (() => loadManifest(write({ records: [{ ...ok, url: 'http://x/a' }] }))).should.throw(/https/);
+            (() => loadManifest(write({ records: [{ ...ok, sha256: 'abc' }] }))).should.throw(/sha256/);
         });
 
         it('does not download outside the data directory', async function () {
@@ -163,7 +167,7 @@ describe('bench', function () {
                 global.fetch = async url => (++calls === 1 ? reply('', { ok: false, status: 503 }) : reply(url.split('/').pop()));
                 await download([rec('a.csv.part'), rec('a.csv')], dir, undefined, 1);
                 calls.should.equal(3);
-                fs.readdirSync(dir).sort().should.eql(['a.csv', 'a.csv.download-source', 'a.csv.part', 'a.csv.part.download-source']);
+                fs.readdirSync(dir).sort().should.eql(['a.csv', 'a.csv.part']);
                 fs.readFileSync(path.join(dir, 'a.csv'), 'utf8').should.equal('a.csv');
             });
 
@@ -186,7 +190,7 @@ describe('bench', function () {
                 calls.should.eql(Array(3).fill(rec('a.csv').url));
             });
 
-            it('follows relative HTTPS redirects and reuses a matching cache offline', async function () {
+            it('follows relative HTTPS redirects and downloads a recording once', async function () {
                 const calls = [];
                 global.fetch = async url => {
                     calls.push(url);
@@ -198,16 +202,17 @@ describe('bench', function () {
                 await download([record], dir, undefined, 1);
                 await download([record], dir, undefined, 1);
                 calls.should.eql([record.url, 'https://example.invalid/recording']);
-                fs.readFileSync(cachedRecording(dir, record), 'utf8').should.equal('waveform');
-                (() => cachedRecording(dir, { ...record, url: 'https://example.invalid/other' })).should.throw(/source/);
+                fs.readFileSync(locate(dir, record), 'utf8').should.equal('waveform');
             });
 
-            it('does not reuse a recording downloaded from another URL', async function () {
-                global.fetch = async url => reply(url);
-                await download([rec('a.csv')], dir, undefined, 1);
-                await download([{ ...rec('a.csv'), url: 'https://example.invalid/other' }], dir, undefined, 1)
-                    .should.be.rejectedWith(/source/);
-                fs.readFileSync(path.join(dir, 'a.csv'), 'utf8').should.equal(rec('a.csv').url);
+            it('does not save a download with another checksum', async function () {
+                global.fetch = async () => reply('error page');
+                const record = { ...rec('a.csv'), sha256: sha256('waveform') };
+                await download([record], dir, undefined, 1).should.be.rejectedWith(/a\.csv: sha256 differs/);
+                fs.readdirSync(dir).should.eql([]);
+                global.fetch = async () => reply('waveform');
+                await download([record], dir, undefined, 1);
+                fs.readdirSync(dir).should.eql(['a.csv']);
             });
 
             it('rejects conflicting URLs for the same recording', async function () {
@@ -226,11 +231,11 @@ describe('bench', function () {
                 fs.readdirSync(outside).should.eql([]);
             });
 
-            it('uses the resolved filename for its source record', async function () {
+            it('saves under the resolved filename', async function () {
                 global.fetch = async () => reply('x');
                 const record = { ...rec('a.csv'), file: 'a.csv/.' };
                 await download([record], dir, undefined, 1);
-                fs.readFileSync(cachedRecording(dir, rec('a.csv')), 'utf8').should.equal('x');
+                fs.readFileSync(path.join(dir, 'a.csv'), 'utf8').should.equal('x');
             });
 
             it('does not write through a symbolic link', async function () {
@@ -242,21 +247,33 @@ describe('bench', function () {
                 await download([rec('sub/nested/a.csv')], dir, undefined, 1).should.be.rejectedWith(/symbolic link/);
                 fs.readdirSync(outside).should.eql([]);
                 fs.writeFileSync(path.join(outside, 'existing.csv'), '1');
-                (() => cachedRecording(dir, rec('sub/existing.csv'))).should.throw(/symbolic link/);
+                (() => locate(dir, rec('sub/existing.csv'))).should.throw(/symbolic link/);
                 await download([rec('sub/existing.csv')], dir, undefined, 1).should.be.rejectedWith(/symbolic link/);
             });
         });
 
-        it('allows local recordings and rejects an unknown download source', function () {
-            const file = path.join(tmp, 'manual.csv');
-            fs.writeFileSync(file, '1');
-            cachedRecording(tmp, { ...ok, file: 'manual.csv' }).should.equal(file);
-            (() => cachedRecording(tmp, { ...ok, file: 'manual.csv', url: 'https://example.invalid/a' })).should.throw(/source is unknown/);
-            (() => cachedRecording(tmp, { ...ok, file: '../manual.csv' })).should.throw(/outside/);
+        it('takes local recordings from anywhere, downloads only from the data directory', function () {
+            const url = 'https://example.invalid/a';
+            const elsewhere = path.join(tmp, 'elsewhere.csv');
+            const dir = fs.mkdtempSync(path.join(tmp, 'own-'));
+            locate(dir, { ...ok, file: '../elsewhere.csv' }).should.equal(elsewhere);
+            locate(dir, { ...ok, file: elsewhere }).should.equal(elsewhere);
+            (() => locate(dir, { ...ok, file: '../elsewhere.csv', url })).should.throw(/outside/);
+            (() => locate(dir, { ...ok, file: elsewhere, url })).should.throw(/outside/);
         });
 
-        it('ships a valid CWRU dataset', function () {
-            loadManifest(path.join(__dirname, '../../bench/datasets/cwru.json')).records.should.have.length(64);
+        it('compares a recording with its checksum when there is one', function () {
+            verify({ ...ok, sha256: sha256('x') }, Buffer.from('x'));
+            verify(ok, Buffer.from('anything'));
+            (() => verify({ ...ok, sha256: sha256('x') }, Buffer.from('y'))).should.throw(/sha256 differs/);
+        });
+
+        it('ships valid datasets with a checksum for every download', function () {
+            const datasets = path.join(__dirname, '../../bench/datasets');
+            for (const name of fs.readdirSync(datasets)) {
+                loadManifest(path.join(datasets, name)).records.filter(r => r.url && !r.sha256).should.eql([], name);
+            }
+            loadManifest(path.join(datasets, 'cwru.json')).records.should.have.length(64);
         });
     });
 
@@ -297,20 +314,20 @@ describe('bench', function () {
             r.stdout.should.match(/\| pump\.csv \| unknown \| 2 \| outer-race 2/);
         });
 
-        it('checks cached sources when running without --download', function () {
+        it('checks the checksum of a recording that is already there', function () {
             const dir = fs.mkdtempSync(path.join(tmp, 'offline-'));
             const manifest = path.join(dir, 'dataset.json');
-            const record = { file: 'a.csv', url: 'https://example.invalid/a', sampleRate: FS, rpm: 1500 };
+            const text = noise(FS, 1).join('\n');
+            const record = { file: 'a.csv', url: 'https://example.invalid/a', sha256: sha256(text), sampleRate: FS, rpm: 1500 };
             fs.writeFileSync(manifest, JSON.stringify({ records: [record] }));
-            fs.writeFileSync(path.join(dir, record.file), noise(FS, 1).join('\n'));
-            fs.writeFileSync(path.join(dir, record.file + '.download-source'), record.url);
-            const offline = run(manifest, '--data', dir);
-            offline.stderr.should.equal('');
-            offline.status.should.equal(0);
-            fs.writeFileSync(path.join(dir, record.file + '.download-source'), record.url + '2');
-            const result = run(manifest, '--data', dir);
-            result.status.should.equal(1);
-            result.stderr.should.match(/cached download source differs/);
+            fs.writeFileSync(path.join(dir, record.file), text);
+            const same = run(manifest, '--data', dir);
+            same.stderr.should.equal('');
+            same.status.should.equal(0);
+            fs.writeFileSync(path.join(dir, record.file), text + '\n1');
+            const other = run(manifest, '--data', dir);
+            other.status.should.equal(1);
+            other.stderr.should.match(/a\.csv: sha256 differs/);
         });
 
         it('says what is missing', function () {

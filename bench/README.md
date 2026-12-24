@@ -26,9 +26,8 @@ node bench/run.js bench/datasets/cwru.json --download
 ```
 
 This downloads the recordings into `bench/data/`, which git ignores, and compares the findings with the known faults.
-Later runs work offline. Each downloaded file has a small `.download-source` companion file recording its URL.
-If a cache predates this check or a URL changes, use a fresh `--data` directory to download again. For recordings
-you have obtained yourself, leave out the `url` field.
+Later runs work offline. Each recording is compared with the SHA-256 checksum in the dataset file. If one differs, delete that file
+and download it again, or keep the datasets apart with `--data`. Use a data directory that only you can write to.
 
 | Dataset | Recordings | Download | Licence |
 |---|---|---|---|
@@ -64,7 +63,10 @@ node bench/run.js my-data/dataset.json
 - `fault` is what was really found: `none`, `outer-race`, `inner-race`, `ball`, `cage`, `unbalance` or `misalignment`.
   Leave it out when unknown: the findings are listed but not scored.
 - `column` and `band` (`[low, high]` or `"auto"`) can also be set per record or in `defaults`.
+- `file` may point outside the folder of the JSON file, unless the record has a `url`.
 - `url` (https) makes a record downloadable with `--download`.
+- `sha256` stops the run when the file is not this exact recording. Add it to every record with a `url` (`sha256sum *.mat`
+  lists the values): without it, any file of that name is used.
 
 To share a public dataset, add its JSON to `bench/datasets/` with a link to the source and its licence. Do not commit
 recordings unless their licence allows it.

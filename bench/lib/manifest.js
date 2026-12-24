@@ -2,7 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { randomUUID } = require('node:crypto');
+const { createHash, randomUUID } = require('node:crypto');
 const { FAULTS } = require('../../lib/diagnose');
 
 const LABELS = ['none', ...Object.values(FAULTS), 'unbalance', 'misalignment'];
@@ -16,6 +16,7 @@ function check(record, where) {
         fail('"fault" must be one of ' + LABELS.join(', ') + ', or left out when unknown');
     }
     if (record.url != null && !/^https:\/\//.test(record.url)) { fail('"url" must start with https://'); }
+    if (record.sha256 != null && !/^[0-9a-f]{64}$/.test(record.sha256)) { fail('"sha256" must be 64 lowercase hex digits'); }
     return record;
 }
 
@@ -82,46 +83,26 @@ function recordingPath(dir, file) {
     return target;
 }
 
-const SOURCE_SUFFIX = '.download-source';
-
-function sourcePath(dir, target) {
-    return recordingPath(dir, target + SOURCE_SUFFIX);
+/** Where a recording is. Only a record with a url, which a shared manifest can make us write, is confined to dir. */
+function locate(dir, record) {
+    return record.url ? recordingPath(dir, record.file) : path.resolve(dir, record.file);
 }
 
-/** Check the source of a cached recording before downloading or using it offline. */
-function cachedRecording(dir, record) {
-    const target = recordingPath(dir, record.file);
-    if (target.toLowerCase().endsWith(SOURCE_SUFFIX)) {
-        throw new RangeError(record.file + ' uses the reserved download source suffix');
+/** Throw when the recording is not the one the manifest describes. Without a sha256 there is nothing to compare. */
+function verify(record, body) {
+    if (record.sha256 && createHash('sha256').update(body).digest('hex') !== record.sha256) {
+        throw new RangeError(record.file + ': sha256 differs from the dataset; it is another recording, damaged, or changed at the source');
     }
-    if (record.url) {
-        const source = sourcePath(dir, target);
-        if (fs.existsSync(source)) {
-            if (fs.readFileSync(source, 'utf8') !== record.url) {
-                throw new RangeError(record.file + ': cached download source differs; use another data directory');
-            }
-        } else if (fs.existsSync(target)) {
-            throw new RangeError(record.file + ': cached download source is unknown; use another data directory');
-        }
-    }
-    return target;
 }
 
 /** Write through a new temporary file, so an interrupted run leaves no partial recording. */
 function save(root, record, body) {
-    const target = cachedRecording(root, record);
-    const source = sourcePath(root, target);
+    verify(record, body);
+    const target = locate(root, record);
     fs.mkdirSync(path.dirname(target), { recursive: true });
-    try {
-        fs.writeFileSync(source, record.url, { flag: 'wx' });
-    } catch (err) {
-        if (err.code !== 'EEXIST') { throw err; }
-        cachedRecording(root, record);
-    }
-    if (fs.existsSync(target)) { return; }
     const temp = path.join(path.dirname(target), '.' + randomUUID() + '.part');
-    fs.writeFileSync(temp, body, { flag: 'wx' });
     try {
+        fs.writeFileSync(temp, body, { flag: 'wx' });
         fs.renameSync(temp, target);
     } finally {
         fs.rmSync(temp, { force: true });
@@ -133,7 +114,7 @@ async function download(records, dir, log = () => {}, retryMs = 1000) {
     const root = path.resolve(dir);
     const queue = new Map();
     for (const r of records) {
-        const target = cachedRecording(root, r);
+        const target = locate(root, r);
         if (!r.url || fs.existsSync(target)) { continue; }
         const key = process.platform === 'win32' ? target.toLowerCase() : target;
         const previous = queue.get(key);
@@ -154,4 +135,4 @@ async function download(records, dir, log = () => {}, retryMs = 1000) {
     await Promise.all(Array.from({ length: PARALLEL }, worker));
 }
 
-module.exports = { LABELS, check, loadManifest, download, cachedRecording };
+module.exports = { LABELS, check, loadManifest, download, locate, verify };
