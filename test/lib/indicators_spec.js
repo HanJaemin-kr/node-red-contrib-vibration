@@ -51,6 +51,15 @@ describe('lib/indicators', function () {
         s.x2_x1.should.be.approximately(0.4, 0.02);
     });
 
+    it('reports the same 1X level for an off-bin tone at any record length', function () {
+        const fs = 5120, f = 27.5; // halfway between true bins at n=1024 (5 Hz bins)
+        for (const n of [1024, 1025]) {
+            const x = sig.tone(n, fs, f, sig.accelForVelocity(5, f));
+            const s = shaftIndicators(fft.spectrum(x, fs), f, 'g');
+            s.x1.should.be.approximately(5, 0.25);
+        }
+    });
+
     describe('input units', function () {
         const fs = 4096, n = 4096, f = 25, w = 2 * Math.PI * f;
         const G = 9.80665;
