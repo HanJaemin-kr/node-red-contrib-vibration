@@ -40,13 +40,14 @@ function numbers({ type, data }) {
 /** Add the numeric matrix in data to vars; a single struct adds its fields as "name.field". */
 function addMatrix(vars, data, field) {
     const flags = element(data, 0, true);
-    const cls = flags.data.readUInt32LE(0) & 0xff;
+    const attributes = flags.data.readUInt32LE(0);
+    const cls = attributes & 0xff;
     const dims = element(data, flags.next, true);
     const ownName = element(data, dims.next, true);
     const name = field || ownName.data.toString('latin1');
 
     if (cls >= FIRST_NUMERIC_CLASS && cls <= LAST_NUMERIC_CLASS) {
-        vars.set(name, { dims: numbers(dims), values: numbers(element(data, ownName.next, true)) });
+        vars.set(name, { complex: Boolean(attributes & 0x0800), dims: numbers(dims), values: numbers(element(data, ownName.next, true)) });
     } else if (cls === STRUCT_CLASS && numbers(dims).every(d => d === 1)) {
         const width = element(data, ownName.next, true);
         const names = element(data, width.next, true);
@@ -64,7 +65,7 @@ function addMatrix(vars, data, field) {
 /**
  * Numeric variables of a .mat file, including struct fields as "variable.field".
  * @param {Buffer} buf
- * @returns {Map<string, {dims:number[], values:number[]}>} values in column order
+ * @returns {Map<string, {complex:boolean, dims:number[], values:number[]}>} values in column order
  */
 function readMat(buf) {
     if (buf.length < 128 || !buf.toString('latin1', 0, 6).startsWith('MATLAB')) {

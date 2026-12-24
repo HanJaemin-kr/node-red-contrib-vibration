@@ -20,20 +20,20 @@
     }
   },
   "records": [
-    {"name": "500_S1_EE_F0_R1", "file": "01_500_S1_EE_F0_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/01_500_S1_EE_F0_R1.mat/content", "fault": "none"},
-    {"name": "500_S1_EE_F0_R2", "file": "02_500_S1_EE_F0_R2.mat", "url": "https://zenodo.org/api/records/8241764/files/02_500_S1_EE_F0_R2.mat/content", "fault": "none"},
-    {"name": "500_S1_EE_F0_R3", "file": "03_500_S1_EE_F0_R3.mat", "url": "https://zenodo.org/api/records/8241764/files/03_500_S1_EE_F0_R3.mat/content", "fault": "none"},
-    {"name": "500_S1_OR_F1_R1", "file": "04_500_S1_OR_F1_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/04_500_S1_OR_F1_R1.mat/content", "fault": "outer-race"},
-    {"name": "500_S1_IR_F1_R1", "file": "05_500_S1_IR_F1_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/05_500_S1_IR_F1_R1.mat/content", "fault": "inner-race"},
-    {"name": "500_S1_RE_F1_R1", "file": "06_500_S1_RE_F1_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/06_500_S1_RE_F1_R1.mat/content", "fault": "ball"},
-    {"name": "500_S1_OR_F2_R1", "file": "07_500_S1_OR_F2_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/07_500_S1_OR_F2_R1.mat/content", "fault": "outer-race"},
-    {"name": "500_S1_IR_F2_R1", "file": "08_500_S1_IR_F2_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/08_500_S1_IR_F2_R1.mat/content", "fault": "inner-race"},
-    {"name": "500_S1_RE_F2_R1", "file": "09_500_S1_RE_F2_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/09_500_S1_RE_F2_R1.mat/content", "fault": "ball"},
-    {"name": "500_S1_OR_F3_R1", "file": "10_500_S1_OR_F3_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/10_500_S1_OR_F3_R1.mat/content", "fault": "outer-race"},
-    {"name": "500_S1_IR_F3_R1", "file": "11_500_S1_IR_F3_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/11_500_S1_IR_F3_R1.mat/content", "fault": "inner-race"},
-    {"name": "500_S1_RE_F3_R1", "file": "12_500_S1_RE_F3_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/12_500_S1_RE_F3_R1.mat/content", "fault": "ball"},
-    {"name": "500_S1_OR_F4_R1", "file": "13_500_S1_OR_F4_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/13_500_S1_OR_F4_R1.mat/content", "fault": "outer-race"},
-    {"name": "500_S1_IR_F4_R1", "file": "14_500_S1_IR_F4_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/14_500_S1_IR_F4_R1.mat/content", "fault": "inner-race"},
-    {"name": "500_S1_RE_F4_R1", "file": "15_500_S1_RE_F4_R1.mat", "url": "https://zenodo.org/api/records/8241764/files/15_500_S1_RE_F4_R1.mat/content", "fault": "ball"}
+    {"name": "500_S1_EE_F0_R1", "file": "01_500_S1_EE_F0_R1.mat", "sha256": "252237f7ba216407cccb85285a8d755ef97143e63b4475af9f1326f216c4b8c3", "url": "https://zenodo.org/api/records/8241764/files/01_500_S1_EE_F0_R1.mat/content", "fault": "none"},
+    {"name": "500_S1_EE_F0_R2", "file": "02_500_S1_EE_F0_R2.mat", "sha256": "78cb571c2b4842448223f88763c074b0d27e5eaa0253ec5a1033b7b5b18dc60d", "url": "https://zenodo.org/api/records/8241764/files/02_500_S1_EE_F0_R2.mat/content", "fault": "none"},
+    {"name": "500_S1_EE_F0_R3", "file": "03_500_S1_EE_F0_R3.mat", "sha256": "14f4bcf2ff680fc05e6f8c8269c4b602bb4b0173bc0639bdce11ba129e89b712", "url": "https://zenodo.org/api/records/8241764/files/03_500_S1_EE_F0_R3.mat/content", "fault": "none"},
+    {"name": "500_S1_OR_F1_R1", "file": "04_500_S1_OR_F1_R1.mat", "sha256": "f3a2ffc3f893ed9184ea88852245cc074fd06c0f8c844d96a36a395d98fee32e", "url": "https://zenodo.org/api/records/8241764/files/04_500_S1_OR_F1_R1.mat/content", "fault": "outer-race"},
+    {"name": "500_S1_IR_F1_R1", "file": "05_500_S1_IR_F1_R1.mat", "sha256": "a07ad175b69d2abccb05b25872d0ad1370674c376dcc33d54fc5301d0099620a", "url": "https://zenodo.org/api/records/8241764/files/05_500_S1_IR_F1_R1.mat/content", "fault": "inner-race"},
+    {"name": "500_S1_RE_F1_R1", "file": "06_500_S1_RE_F1_R1.mat", "sha256": "4f4fe492ce1fd7c5ccbfcdc22caa01da305ba124169858f08f7bba511739d2a1", "url": "https://zenodo.org/api/records/8241764/files/06_500_S1_RE_F1_R1.mat/content", "fault": "ball"},
+    {"name": "500_S1_OR_F2_R1", "file": "07_500_S1_OR_F2_R1.mat", "sha256": "a293fb6edb1f383209355d64b3bb8ec93148e9d333702fd1f456f4388cd8f374", "url": "https://zenodo.org/api/records/8241764/files/07_500_S1_OR_F2_R1.mat/content", "fault": "outer-race"},
+    {"name": "500_S1_IR_F2_R1", "file": "08_500_S1_IR_F2_R1.mat", "sha256": "ba74e96c792595fff0c53ca4dd714529e268271e33e2f63e96e5c3cfde89f0f7", "url": "https://zenodo.org/api/records/8241764/files/08_500_S1_IR_F2_R1.mat/content", "fault": "inner-race"},
+    {"name": "500_S1_RE_F2_R1", "file": "09_500_S1_RE_F2_R1.mat", "sha256": "31f639529bc70faf115bc737079a60caa59d3f738b60234854570415c3ebf869", "url": "https://zenodo.org/api/records/8241764/files/09_500_S1_RE_F2_R1.mat/content", "fault": "ball"},
+    {"name": "500_S1_OR_F3_R1", "file": "10_500_S1_OR_F3_R1.mat", "sha256": "5d3924342af9bd085e41f9fad8c7d09b8c95aa8146ef37552380c76b77f10790", "url": "https://zenodo.org/api/records/8241764/files/10_500_S1_OR_F3_R1.mat/content", "fault": "outer-race"},
+    {"name": "500_S1_IR_F3_R1", "file": "11_500_S1_IR_F3_R1.mat", "sha256": "d37162b230016f84b6a4471eba97683c8607873c20a912dba318cd95032c5bbd", "url": "https://zenodo.org/api/records/8241764/files/11_500_S1_IR_F3_R1.mat/content", "fault": "inner-race"},
+    {"name": "500_S1_RE_F3_R1", "file": "12_500_S1_RE_F3_R1.mat", "sha256": "25afa982ddada078e9798cc6e33bcd5529fa8d38fd1acc341e8aec10b8ce226f", "url": "https://zenodo.org/api/records/8241764/files/12_500_S1_RE_F3_R1.mat/content", "fault": "ball"},
+    {"name": "500_S1_OR_F4_R1", "file": "13_500_S1_OR_F4_R1.mat", "sha256": "b7a8c878b1ea3296b4e65a04c389c853369e5a4fabd57e817fb51faac2b712d5", "url": "https://zenodo.org/api/records/8241764/files/13_500_S1_OR_F4_R1.mat/content", "fault": "outer-race"},
+    {"name": "500_S1_IR_F4_R1", "file": "14_500_S1_IR_F4_R1.mat", "sha256": "7bfb5b258f5aede9fe49490a1d4a862b06a645bfc834b2b50813855b28532342", "url": "https://zenodo.org/api/records/8241764/files/14_500_S1_IR_F4_R1.mat/content", "fault": "inner-race"},
+    {"name": "500_S1_RE_F4_R1", "file": "15_500_S1_RE_F4_R1.mat", "sha256": "4fa3a263b428234980212fe33bee31e99de3745114cec58b470113801c74146d", "url": "https://zenodo.org/api/records/8241764/files/15_500_S1_RE_F4_R1.mat/content", "fault": "ball"}
   ]
 }
