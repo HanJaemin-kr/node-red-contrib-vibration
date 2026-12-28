@@ -247,6 +247,53 @@ describe('diagnosis nodes', function () {
             }
         });
 
+        describe('several axes', function () {
+            const quiet = () => sig.add(sig.tone(N, FS, 25, sig.accelForVelocity(1, 25)), sig.noise(N, 0.02, 41));
+
+            it('diagnoses each axis and names it in the findings and the status', async function () {
+                await helper.load(diagnoseNode, flow({}));
+                const n1 = helper.getNode('n1');
+                const statuses = [];
+                const orig = n1.status;
+                n1.status = function (s) { statuses.push(s); return orig.apply(this, arguments); };
+                const p = nextMessage(helper.getNode('out'));
+                n1.receive({ payload: { x: quiet(), y: outerRaceSignal() }, rpm: 1500 });
+                const { payload } = await p;
+                Object.keys(payload.axes).should.eql(['x', 'y']);
+                payload.axes.x.findings.should.eql([]);
+                payload.findings.map(f => [f.axis, f.fault]).should.eql([['y', 'outer-race']]);
+                payload.changed.should.equal(true);
+                statuses[statuses.length - 1].should.eql({ fill: 'red', shape: 'dot', text: 'y: outer-race (high) · 1500 rpm' });
+            });
+
+            it('counts a finding on another axis as changed', async function () {
+                await helper.load(diagnoseNode, flow({}));
+                const out = helper.getNode('out');
+                const changed = [];
+                for (const payload of [{ x: outerRaceSignal(), y: quiet() }, { x: outerRaceSignal(), y: quiet() }, { x: quiet(), y: outerRaceSignal() }]) {
+                    const p = nextMessage(out);
+                    helper.getNode('n1').receive({ payload });
+                    changed.push((await p).payload.changed);
+                }
+                changed.should.eql([true, false, true]);
+            });
+
+            it('writes flat numbers for each axis', async function () {
+                await helper.load(diagnoseNode, flow({ format: 'flat' }));
+                const p = nextMessage(helper.getNode('out'));
+                helper.getNode('n1').receive({ payload: { x: quiet(), y: outerRaceSignal() } });
+                (await p).payload.should.containEql({ x_worstLevel: 0, y_level_outer_race: 2, level_outer_race: 2, worstLevel: 2 });
+            });
+
+            it('names the axis of invalid samples', async function () {
+                await helper.load(diagnoseNode, flow({}));
+                const n1 = helper.getNode('n1');
+                const p = nextError(n1);
+                n1.receive({ payload: { x: quiet(), y: [1, NaN] } });
+                String((await p).err).should.match(/y: input\[1\] is not a finite number/);
+            });
+        });
+
         describe('changed findings', function () {
             const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 

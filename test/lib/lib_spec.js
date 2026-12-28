@@ -4,7 +4,7 @@ const should = require('should');
 const { features } = require('../../lib/stats');
 const fft = require('../../lib/fft');
 const zones = require('../../lib/zones');
-const { toSamples, resolveSampleRate, roundDeep, num, MAX_SAMPLES, resolveMaxSamples, rememberTopic } = require('../../lib/input');
+const { toSamples, toAxes, resolveSampleRate, roundDeep, num, MAX_SAMPLES, resolveMaxSamples, rememberTopic } = require('../../lib/input');
 
 function sine({ amp = 1, freq, fs, n, offset = 0 }) {
     return Array.from({ length: n }, (_, i) => offset + amp * Math.sin((2 * Math.PI * freq * i) / fs));
@@ -372,6 +372,16 @@ describe('lib/input', function () {
         toSamples(new Float32Array([1, 2])).should.eql([1, 2]);
         toSamples(['1.5', 2]).should.eql([1.5, 2]);
         toSamples([1, 2], null).should.eql([1, 2]);
+    });
+
+    it('reads the axes of an object with x, y or z', function () {
+        toAxes({ x: [1, 2], z: new Float32Array([3]), ts: 5 }).should.eql({ x: [1, 2], z: [3] });
+        for (const other of [null, 5, 'x', [1, 2], new Float32Array(2), Buffer.from([1]), {}, { a: [1] }]) {
+            (toAxes(other) === null).should.be.true();
+        }
+        (() => toAxes({ x: [1], y: [1, 'a'] })).should.throw(/^y: input\[1\] is not a finite number/);
+        (() => toAxes({ x: 1, y: 2 })).should.throw(/^x: input must be an array/);
+        (() => toAxes({ x: [1], y: [1, 2, 3] }, { maxLength: 2 })).should.throw(/^y: .*limit is 2/);
     });
 
     it('resolves the maximum sample count setting', function () {

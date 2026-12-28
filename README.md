@@ -138,6 +138,16 @@ Fault-cause indicators from a vibration waveform (acceleration, velocity or disp
 }
 ```
 
+For a sensor with several axes, send `{ x: [...], y: [...], z: [...] }`, or two of them. Each axis is analyzed by itself, its shaft
+speed included, and `findings` holds those of all axes. `changed` looks at all of them, and the length limit applies to each axis.
+
+```js
+{
+  axes:     { x: { speed, shaft, bearing, envelope, findings }, y: { ... }, z: { ... } },
+  findings: [{ axis: 'x', fault: 'outer-race', confidence: 'high', evidence: '...' }]
+}
+```
+
 > **Limits.** Findings are screening aids, not a diagnosis. A single sensor axis cannot tell unbalance
 > from other 1X causes; the default thresholds (3x background, 2.8 mm/s) are starting points to tune
 > against known-good and known-faulty machines; the envelope band must contain a resonance excited by

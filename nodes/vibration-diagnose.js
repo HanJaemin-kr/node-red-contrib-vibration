@@ -1,10 +1,10 @@
 'use strict';
 
-const { analyze } = require('../lib/diagnose');
+const { analyze, analyzeAxes } = require('../lib/diagnose');
 const { faultOrders } = require('../lib/bearing');
 const { DEFAULT_BAND } = require('../lib/envelope');
 const { flatDiagnosis, setTags, resolveFormat } = require('../lib/format');
-const { resolveMaxSamples, toSamples, resolveSampleRate, num, round, roundDeep, rememberTopic } = require('../lib/input');
+const { resolveMaxSamples, toSamples, toAxes, resolveSampleRate, num, round, roundDeep, rememberTopic } = require('../lib/input');
 
 /** Bearing object from node settings, or null when mode is 'none'. */
 function bearingFromConfig(config) {
@@ -67,18 +67,20 @@ module.exports = function (RED) {
         node.on('input', function (msg, send, done) {
             if (configError) { done(configError); return; }
             try {
-                const samples = toSamples(RED.util.getMessageProperty(msg, property), { maxLength });
+                const input = RED.util.getMessageProperty(msg, property);
+                const axes = toAxes(input, { maxLength });
+                const samples = axes || toSamples(input, { maxLength });
                 const sr = resolveSampleRate(msg, config.sampleRate);
                 const runOpts = Object.assign({}, opts, {
                     rpm: msg.rpm,
                     band: Array.isArray(msg.band) || msg.band === 'auto' ? msg.band : opts.band,
                     bearing: msg.bearing != null ? msg.bearing : opts.bearing
                 });
-                const result = roundDeep(analyze(samples, sr, runOpts), decimals);
+                const result = roundDeep((axes ? analyzeAxes : analyze)(samples, sr, runOpts), decimals);
                 let changed = true;
                 if (result.findings) {
                     const key = msg.topic === undefined ? '' : String(msg.topic);
-                    const signature = result.findings.map(f => f.fault + ':' + f.confidence).sort().join(',');
+                    const signature = result.findings.map(f => (f.axis || '') + ':' + f.fault + ':' + f.confidence).sort().join(',');
                     changed = lastFindings.get(key) !== signature;
                     rememberTopic(lastFindings, key, signature);
                     result.changed = changed;
@@ -90,17 +92,18 @@ module.exports = function (RED) {
                     RED.util.setMessageProperty(msg, output, result, true);
                 }
 
-                const rpmText = round(result.speed.rpm, 0) + ' rpm';
-                const warnCount = result.warnings ? result.warnings.length : 0;
+                const worst = result.findings && result.findings[0];
+                const parts = axes ? Object.values(result.axes) : [result];
+                const rpmText = round((axes && worst ? result.axes[worst.axis] : parts[0]).speed.rpm, 0) + ' rpm';
+                const warnCount = parts.reduce((sum, part) => sum + (part.warnings ? part.warnings.length : 0), 0);
                 const warnText = warnCount ? ' · ' + warnCount + (warnCount === 1 ? ' warning' : ' warnings') : '';
                 const shape = warnCount ? 'ring' : 'dot';
                 if (!result.findings) {
                     node.status({ fill: 'grey', shape: 'ring', text: rpmText + warnText });
-                } else if (result.findings.length === 0) {
+                } else if (!worst) {
                     node.status({ fill: 'green', shape, text: 'OK · ' + rpmText + warnText });
                 } else {
-                    const worst = result.findings[0];
-                    node.status({ fill: SEVERITY_FILL[worst.confidence], shape, text: worst.fault + ' (' + worst.confidence + ') · ' + rpmText + warnText });
+                    node.status({ fill: SEVERITY_FILL[worst.confidence], shape, text: (axes ? worst.axis + ': ' : '') + worst.fault + ' (' + worst.confidence + ') · ' + rpmText + warnText });
                 }
                 if (onlyOnChange && result.findings && !changed) { done(); return; }
                 send(msg);

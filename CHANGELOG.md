@@ -13,6 +13,10 @@ All notable changes to this project are documented here. The format follows
 - `vibration-envelope` and `vibration-diagnose`: `msg.band = 'auto'` chooses the most impulsive band between 500 Hz and 10 kHz for each
   message, also as the `band` option of `envelope.envelope`, `envelope.envelopeSpectrum` and `diagnose.analyze`. The default band stays 500-2000 Hz.
 
+- `vibration-diagnose`: a sensor with several axes can send `{ x: [...], y: [...], z: [...] }`. The output is `{ axes, findings }`, with the
+  result of each axis and the findings of all, each with its `axis`. The flat format puts the axis before the field, such as
+  `x_BPFO_ratio`. `diagnose.analyzeAxes` does the same in code.
+
 ### Fixed
 
 - `vibration-diagnose`: in records longer than about 45 shaft revolutions, a faint unrelated line near the nominal speed is

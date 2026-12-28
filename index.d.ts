@@ -196,9 +196,16 @@ export namespace diagnose {
         findings?: Finding[];
         warnings?: string[];
     }
+    type Axis = 'x' | 'y' | 'z';
+    interface AxesResult {
+        axes: Partial<Record<Axis, AnalyzeResult>>;
+        findings?: Array<Finding & { axis: Axis }>;
+    }
     function findings(result: AnalyzeResult, envSpec: Spectrum, opts?: Record<string, unknown>): Finding[];
     /** Full diagnosis of a waveform. */
     function analyze(samples: Samples, sampleRate: number, opts?: AnalyzeOptions): AnalyzeResult;
+    /** Diagnosis of each axis of a sensor, with the findings of all axes together. */
+    function analyzeAxes(samples: Partial<Record<Axis, Samples>>, sampleRate: number, opts?: AnalyzeOptions): AxesResult;
 }
 
 export namespace decode {

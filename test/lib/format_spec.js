@@ -4,7 +4,7 @@ require('should');
 const { flatFeatures, flatSpectrum, flatDiagnosis, tagsFromTopic, setTags, levelField, spectrumEnd, spectrumSeries, resolveFormat } = require('../../lib/format');
 const { features } = require('../../lib/stats');
 const { spectrum, peaks } = require('../../lib/fft');
-const { analyze } = require('../../lib/diagnose');
+const { analyze, analyzeAxes } = require('../../lib/diagnose');
 const { faultOrders } = require('../../lib/bearing');
 const sig = require('../signals');
 
@@ -59,6 +59,19 @@ describe('lib/format', function () {
         for (const fault of ['outer-race', 'inner-race', 'ball', 'cage', 'unbalance', 'misalignment']) {
             flat.should.have.property(levelField(fault));
         }
+    });
+
+    it('flatDiagnosis names the fields of each axis and gives the worst levels of all', function () {
+        const opts = { nominalRpm: 1500, bearing: BEARING, band: [2500, 3500] };
+        const x = sig.add(sig.tone(N, FS, 25, sig.accelForVelocity(6, 25)), sig.noise(N, 0.02, 21));
+        const y = sig.add(sig.tone(N, FS, 25, sig.accelForVelocity(1, 25)), sig.noise(N, 0.02, 22));
+        const flat = flatDiagnosis(analyzeAxes({ x, y }, FS, opts));
+        allNumbers(flat).should.be.true();
+        const one = flatDiagnosis(analyze(x, FS, opts));
+        for (const key of Object.keys(one)) { flat['x_' + key].should.equal(one[key]); }
+        flat.should.containEql({ y_worstLevel: 0, level_unbalance: 1, worstLevel: 1, findingCount: 1 });
+        flat.should.not.have.property('speedRpm');
+        flatDiagnosis(analyzeAxes({ x, y }, FS, Object.assign({ findings: false }, opts))).should.not.have.property('worstLevel');
     });
 
     it('flatDiagnosis has no level fields when findings are off', function () {

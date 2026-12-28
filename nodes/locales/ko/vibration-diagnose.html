@@ -3,8 +3,9 @@
        포락선 스펙트럼의 구름 베어링 결함 주파수 및 선택적 규칙 기반 진단 결과.</p>
     <h3>입력</h3>
     <dl class="message-properties">
-        <dt>payload <span class="property-type">number[] | TypedArray</span></dt>
-        <dd>설정한 입력 단위의 파형 샘플 배열입니다(입력 속성은 노드 설정에서 변경할 수 있습니다).</dd>
+        <dt>payload <span class="property-type">number[] | TypedArray | {x, y, z}</span></dt>
+        <dd>설정한 입력 단위의 파형 샘플 배열입니다(입력 속성은 노드 설정에서 변경할 수 있습니다). 축이 여러 개인 센서는 <code>x</code>, <code>y</code>, <code>z</code>
+            전부 또는 일부의 샘플을 담은 객체를 보냅니다.</dd>
         <dt class="optional">sampleRate <span class="property-type">number</span></dt>
         <dd>샘플링 주파수(Hz). 노드 설정을 덮어씁니다.</dd>
         <dt class="optional">rpm <span class="property-type">number</span></dt>
@@ -28,18 +29,20 @@
                 <li>진단 결과가 켜져 있을 때 <code>changed</code>(boolean): 동일 <code>msg.topic</code>의 이전 메시지와 진단 결과 집합이 다르면 true(첫 메시지는 항상 true)</li>
                 <li>분석 품질이 저하된 경우 <code>warnings[]</code></li>
             </ul>
+            축이 여러 개이면 <code>axes {x, y, z}</code>에 따로 분석한 축별 결과가 위와 같은 필드로 들어가고, <code>findings</code>에는 모든 축의 진단 결과가
+            <code>axis</code>와 함께 모입니다. 이때 <code>changed</code>는 모든 축을 함께 비교합니다.
         </dd>
         <dt>payload <span class="property-type">object</span> · tags</dt>
-        <dd><i>Flat numbers</i> 형식에서는 <code>speedHz, speedRpm, x1, x2, x3, x2_x1, bandLow, bandHigh, envPeak1_freq, envPeak1_order, envPeak1_amp, …, BPFO_ratio, BPFO_amp, BPFO_harmonics, …, level_outer_race, …, findingCount, worstLevel</code>이 평탄한 숫자 객체로 출력됩니다. 수준은 0(없음), 1(보통), 2(높음)입니다. <code>msg.tags</code>에는 <code>msg.topic</code>(string, number 또는 boolean)에서 가져온 <code>topic</code>이 설정되고 이전 태그는 유지됩니다. node-red-contrib-influxdb에는 change 노드로 <code>[payload, tags]</code>를 묶어 전달하세요.</dd>
+        <dd><i>Flat numbers</i> 형식에서는 <code>speedHz, speedRpm, x1, x2, x3, x2_x1, bandLow, bandHigh, envPeak1_freq, envPeak1_order, envPeak1_amp, …, BPFO_ratio, BPFO_amp, BPFO_harmonics, …, level_outer_race, …, findingCount, worstLevel</code>이 평탄한 숫자 객체로 출력됩니다. 수준은 0(없음), 1(보통), 2(높음)입니다. 축이 여러 개이면 축별 필드는 <code>x_BPFO_ratio</code>처럼 축 이름으로 시작하고, 축 이름이 없는 수준 필드와 <code>findingCount</code>, <code>worstLevel</code>은 모든 축에 대한 값입니다. <code>msg.tags</code>에는 <code>msg.topic</code>(string, number 또는 boolean)에서 가져온 <code>topic</code>이 설정되고 이전 태그는 유지됩니다. node-red-contrib-influxdb에는 change 노드로 <code>[payload, tags]</code>를 묶어 전달하세요.</dd>
     </dl>
     <p><strong>Only send when findings change</strong> 옵션을 켜면 매 메시지마다 노드 상태를 갱신하되 <code>changed</code>가 true일 때만 메시지를 출력합니다. 최근 1000개 topic을 기억하며, 그 밖으로 밀려난 topic은 다시 변경된 것으로 취급됩니다.</p>
     <h3>입력 단위</h3>
     <p>가속도(g, m/s²), 속도(mm/s, in/s) 또는 변위(µm, mil; 1 mil = 25.4 µm)를 지원합니다. 입력 단위와 관계없이 축 성분 크기는 항상 mm/s RMS로 보고됩니다.
        포락선 분석은 가속도 입력에서 가장 잘 동작합니다. 속도 입력은 베어링 충격에 덜 민감하며, 변위 입력에서는 베어링 지표를 신뢰할 수 없으므로 베어링 진단 결과가 생성되지 않습니다(불평형과 축 정렬 불량은 계속 판정됩니다). 두 경우 모두 <code>warnings</code>에 항목이 추가됩니다.</p>
     <h3>상태 표시</h3>
-    <p>상태는 가장 심각한 진단 결과(빨간색 높음, 노란색 보통, 녹색 정상)를 점(dot)으로 표시합니다. 분석 중 경고가 발생하면 고리(ring)로 바뀌며 텍스트 끝에 경고 수가 붙고, 자세한 내용은 <code>payload.warnings</code>에 담깁니다. 진단 결과가 꺼져 있으면 항상 회색 고리로 표시됩니다.</p>
+    <p>상태는 가장 심각한 진단 결과(빨간색 높음, 노란색 보통, 녹색 정상)를 점(dot)으로 표시합니다. 분석 중 경고가 발생하면 고리(ring)로 바뀌며 텍스트 끝에 경고 수가 붙고, 자세한 내용은 <code>payload.warnings</code>(축이 여러 개이면 각 축의 <code>warnings</code>)에 담깁니다. 진단 결과가 꺼져 있으면 항상 회색 고리로 표시됩니다.</p>
     <h3>상세 정보</h3>
-    <p>1,048,576샘플을 초과하는 입력은 거부됩니다. 상한을 늘리려면 settings.js에서 <code>vibrationMaxSamples</code>를 설정하세요.</p>
+    <p>(축마다) 1,048,576샘플을 초과하는 입력은 거부됩니다. 상한을 늘리려면 settings.js에서 <code>vibrationMaxSamples</code>를 설정하세요.</p>
     <p><code>msg.rpm</code>이 없으면 정격 회전 속도(nominal speed) 허용 오차 범위에서 1X 피크를 찾고, 두드러진 피크가 없으면 경고와 함께 정격 속도로 대체합니다.</p>
     <p><code>ratio</code>는 해당 주파수의 진폭을 주변 중앙값으로 나눈 값이며, <code>harmonics</code>는 비율이 임계값에 도달한 연속 배수의 개수입니다.
        베어링 진단 결과에는 최소 1x와 2x가 필요하며, 3개 이상의 고조파 또는 1X 측대파(sideband)를 동반한 내륜 결함 주파수가 나타나면 높은 신뢰도가 부여됩니다.

@@ -30,6 +30,7 @@ const env = vib.envelope.envelopeSpectrum(signal, 1024, { band: [100, 400] });
 vib.envelope.envelopeSpectrum(signal, 1024, { band: 'auto' });
 const orders = vib.bearing.faultOrders({ balls: 8, ballDiameter: 7.9, pitchDiameter: 38.5 });
 const diag: vib.diagnose.AnalyzeResult = vib.diagnose.analyze(signal, 1024, { rpm: 1500 });
+const axes: vib.diagnose.AxesResult = vib.diagnose.analyzeAxes({ x: signal, z: signal }, 1024, { rpm: 1500 });
 const decoded: number[] = vib.decode.decode(new Uint8Array(8), { type: 'int16' });
 
 const decodedBuffer: number[] = vib.decode.decode(new ArrayBuffer(8));
@@ -44,4 +45,4 @@ const point: vib.trend.TrendPoint = t.push(1.2, 0);
 const state: vib.trend.TrendState = t.toJSON();
 const restored: vib.trend.Trend = vib.trend.Trend.fromJSON(state, { maxPoints: 10 });
 
-export { rms, top, interpolated, velocityBand, bands, accelerationRms, held, env, orders, diag, decoded, decodedBuffer, point, restored };
+export { rms, top, interpolated, velocityBand, bands, accelerationRms, held, env, orders, diag, axes, decoded, decodedBuffer, point, restored };

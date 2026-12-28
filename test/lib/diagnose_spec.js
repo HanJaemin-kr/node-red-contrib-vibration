@@ -2,7 +2,7 @@
 
 require('should');
 const { faultOrders } = require('../../lib/bearing');
-const { analyze } = require('../../lib/diagnose');
+const { analyze, analyzeAxes } = require('../../lib/diagnose');
 const { envelopeSpectrum } = require('../../lib/envelope');
 const { peaks } = require('../../lib/fft');
 const { indicator } = require('../../lib/indicators');
@@ -256,6 +256,36 @@ describe('lib/diagnose analyze', function () {
         const { speed } = analyze(x, rate, { nominalRpm: rpm });
         speed.source.should.equal('estimated');
         speed.hz.should.be.approximately(24.7, 0.05);
+    });
+
+    describe('analyzeAxes', function () {
+        const opts = { nominalRpm: rpm, bearing: BEARING_6205, band: [2000, 4000] };
+        const samples = {
+            x: sig.add(sig.tone(n, fs, shaftHz, sig.accelForVelocity(6, shaftHz)), sig.noise(n, 0.02, 31)),
+            y: sig.add(
+                sig.tone(n, fs, shaftHz, sig.accelForVelocity(1, shaftHz)),
+                sig.impacts(n, fs, { faultHz: orders.BPFO * shaftHz, amp: 0.5 }),
+                sig.noise(n, 0.02, 32)
+            ),
+            z: sig.add(sig.tone(n, fs, shaftHz, sig.accelForVelocity(1, shaftHz)), sig.noise(n, 0.02, 33))
+        };
+
+        it('gives the result of each axis and the findings of all, high confidence first', function () {
+            const r = analyzeAxes(samples, fs, opts);
+            r.axes.should.eql({ x: analyze(samples.x, fs, opts), y: analyze(samples.y, fs, opts), z: analyze(samples.z, fs, opts) });
+            r.findings.map(f => [f.axis, f.fault, f.confidence]).should.eql([['y', 'outer-race', 'high'], ['x', 'unbalance', 'medium']]);
+            r.findings[0].evidence.should.equal(r.axes.y.findings[0].evidence);
+        });
+
+        it('takes some of the axes and leaves findings out when they are off', function () {
+            const r = analyzeAxes({ z: samples.z, y: null }, fs, Object.assign({ findings: false }, opts));
+            Object.keys(r).should.eql(['axes']);
+            Object.keys(r.axes).should.eql(['z']);
+        });
+
+        it('requires an axis', function () {
+            (() => analyzeAxes({}, fs, opts)).should.throw(/x, y and z/);
+        });
     });
 
     it('requires a speed', function () {
