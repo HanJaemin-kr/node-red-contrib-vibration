@@ -121,7 +121,11 @@ async function download(records, dir, log = () => {}, retryMs = 1000) {
         if (previous && previous.url !== r.url) {
             throw new RangeError(r.file + ': conflicting download sources');
         }
-        queue.set(key, r);
+        if (previous?.sha256 && r.sha256 && previous.sha256 !== r.sha256) {
+            throw new RangeError(r.file + ': conflicting download checksums');
+        }
+        // A duplicate without a checksum must not weaken a checked download.
+        if (!previous?.sha256) { queue.set(key, r); }
     }
     const pending = [...queue.values()];
     const worker = async () => {

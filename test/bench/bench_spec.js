@@ -221,6 +221,35 @@ describe('bench', function () {
                     .should.be.rejectedWith(/source/);
             });
 
+            it('rejects conflicting checksums before downloading the same recording', async function () {
+                let calls = 0;
+                global.fetch = async () => { calls++; return reply('waveform'); };
+                const record = rec('a.csv');
+                await download([{ ...record, sha256: sha256('other') }, { ...record, sha256: sha256('waveform') }], dir, undefined, 1)
+                    .should.be.rejectedWith(/conflicting download checksums/);
+                calls.should.equal(0);
+                fs.readdirSync(dir).should.eql([]);
+            });
+
+            it('keeps a checksum when another record has none, in either order', async function () {
+                global.fetch = async () => reply('other');
+                const record = rec('a.csv');
+                const checked = { ...record, sha256: sha256('waveform') };
+                for (const records of [[checked, record], [record, checked]]) {
+                    await download(records, dir, undefined, 1).should.be.rejectedWith(/sha256 differs/);
+                    fs.readdirSync(dir).should.eql([]);
+                }
+            });
+
+            it('downloads identical checksums only once', async function () {
+                let calls = 0;
+                global.fetch = async () => { calls++; return reply('waveform'); };
+                const record = { ...rec('a.csv'), sha256: sha256('waveform') };
+                await download([record, { ...record }], dir, undefined, 1);
+                calls.should.equal(1);
+                fs.readFileSync(path.join(dir, record.file), 'utf8').should.equal('waveform');
+            });
+
             it('rechecks the recording path after a download', async function () {
                 const outside = fs.mkdtempSync(path.join(tmp, 'out-'));
                 global.fetch = async () => {
