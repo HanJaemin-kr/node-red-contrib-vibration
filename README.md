@@ -231,6 +231,12 @@ const t = new trend.Trend({ maxPoints: 100, alpha: 0.2 });
 const r = t.push(2.8, Date.now()); // { value, ewma, slopePerHour, count }
 ```
 
+A record rarely holds a whole number of cycles, and the velocity RMS of acceleration or displacement is then a few percent
+off; with displacement near the lower band edge it can be far more. `window: 'hann'` in the options of
+`velocity.velocityRms`, `fft.velocityRmsFromAcceleration` and `fft.bandRms` removes most of this for a steady vibration, once
+the record holds about 10 cycles of the lowest frequency that matters. Keep the default, `'rectangular'`, for shorter records and for a vibration that changes
+within the record: a Hann window counts the middle more than the ends.
+
 ## Try it on real recordings
 
 In a clone of this repository, `node bench/run.js` runs the diagnosis on your own CSV or MATLAB files, or scores it on a

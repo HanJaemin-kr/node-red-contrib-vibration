@@ -64,6 +64,8 @@ export namespace fft {
         fmax?: number;
         integrate?: boolean;
         differentiate?: boolean;
+        /** Default 'rectangular'. */
+        window?: WindowName;
     }
     function bandRms(samples: Samples, sampleRate: number, opts?: BandRmsOptions): number;
     interface Band {
@@ -93,6 +95,8 @@ export namespace fft {
         unit?: 'g' | 'm/s2';
         fmin?: number;
         fmax?: number;
+        /** Default 'rectangular'. */
+        window?: WindowName;
     }
     function velocityRmsFromAcceleration(samples: Samples, sampleRate: number, opts?: AccelerationRmsOptions): number;
 }
@@ -227,6 +231,8 @@ export namespace velocity {
         unit?: Unit;
         fmin?: number;
         fmax?: number;
+        /** Default 'rectangular'. */
+        window?: WindowName;
     }
     /** RMS in mm/s, the band used and any warnings. */
     function velocityRms(samples: Samples, sampleRate: number, opts?: VelocityOptions): { rms: number; band: number[]; warnings: string[] };

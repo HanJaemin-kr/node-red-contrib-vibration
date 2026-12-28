@@ -62,6 +62,40 @@ describe('lib/velocity', function () {
         }
     });
 
+    it('stays within 0.5 % with a Hann window when the record is not a whole number of cycles', function () {
+        const errorOf = (freq, unit, peak, window) => {
+            const errors = Array.from({ length: 8 }, (_, i) => {
+                const x = tone(n, fs, freq, peak, (i * Math.PI) / 4);
+                return Math.abs(velocityRms(x, fs, { unit, window }).rms - V) / V;
+            });
+            return Math.max(...errors);
+        };
+        for (const freq of [12.5, 24.6, 100.5, 700.3]) {
+            const wt = 2 * Math.PI * freq;
+            for (const [unit, peak] of [['g', (vPeak * wt) / fft.G], ['um', (vPeak / wt) * 1e6]]) {
+                const hann = errorOf(freq, unit, peak, 'hann');
+                hann.should.be.below(0.005);
+                hann.should.be.below(errorOf(freq, unit, peak, 'rectangular') / 5);
+            }
+        }
+    });
+
+    it('gives the level of a bin-centred tone with every window', function () {
+        for (const window of Object.keys(fft.WINDOWS)) {
+            for (const unit of Object.keys(PEAKS)) {
+                velocityRms(tone(n, fs, f, PEAKS[unit]), fs, { unit, window }).rms.should.be.approximately(V, V * 0.0005);
+            }
+        }
+    });
+
+    it('takes the window in velocityRmsFromAcceleration too, and rejects an unknown one', function () {
+        const x = tone(n, fs, 24.6, 0.3);
+        const hann = velocityRms(x, fs, { window: 'hann' }).rms;
+        fft.velocityRmsFromAcceleration(x, fs, { window: 'hann' }).should.be.approximately(hann, 1e-9);
+        hann.should.not.be.approximately(velocityRms(x, fs).rms, 1e-3);
+        (() => velocityRms(x, fs, { window: 'toString' })).should.throw(/unknown window/);
+    });
+
     it('differentiates in fft.bandRms', function () {
         // a 64 Hz tone of amplitude 1 has a derivative of amplitude 2 pi 64
         fft.bandRms(tone(n, fs, 64, 1), fs, { fmin: 20, fmax: 800, differentiate: true })

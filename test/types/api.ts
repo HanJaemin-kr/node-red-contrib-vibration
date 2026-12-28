@@ -14,7 +14,7 @@ const bands: vib.fft.BandResult[] = vib.fft.bandsRms(signal, 1024, [{ name: 'low
 
 const accelerationRms: number = vib.fft.velocityRmsFromAcceleration(signal, 1024, { unit: 'm/s2' });
 
-const v: { rms: number; band: number[]; warnings: string[] } = vib.velocity.velocityRms(signal, 1024, { unit: 'g' });
+const v: { rms: number; band: number[]; warnings: string[] } = vib.velocity.velocityRms(signal, 1024, { unit: 'g', window: 'hann' });
 
 const zone: vib.Zone = vib.zones.classify(v.rms, [1.4, 2.8, 4.5]);
 const held: vib.Zone = vib.zones.classifyWithHysteresis(2.7, [1.4, 2.8, 4.5], zone, 0.05);

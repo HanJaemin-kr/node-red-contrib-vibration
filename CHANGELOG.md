@@ -19,6 +19,9 @@ All notable changes to this project are documented here. The format follows
   result of each axis and the findings of all, each with its `axis`. The flat format puts the axis before the field, such as
   `x_BPFO_ratio`. `diagnose.analyzeAxes` does the same in code.
 
+- `window` option for `fft.bandRms`, `fft.velocityRmsFromAcceleration` and `velocity.velocityRms`. With `'hann'`, a record that is not a whole
+  number of cycles gives the right velocity RMS from acceleration and displacement too. The default stays `'rectangular'`, so results do not change.
+
 ### Fixed
 
 - `vibration-diagnose`: a shaft speed estimated from a record under about 45 revolutions now adds a warning. Such a record is
