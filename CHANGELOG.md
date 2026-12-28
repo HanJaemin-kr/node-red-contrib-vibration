@@ -15,6 +15,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `vibration-diagnose`: a shaft speed estimated from a record under about 45 revolutions now adds a warning. Such a record is
+  too short to average, so the estimate can be an unrelated line near the nominal speed. The estimate itself is unchanged.
 - `vibration-diagnose`: in records longer than about 45 shaft revolutions, a faint unrelated line near the nominal speed is
   no longer taken for the shaft speed. The speed is estimated from a spectrum averaged over blocks of 30 revolutions. On the UPM
   recordings with 10 s segments and a nominal speed, this finds 4 of 4 outer-race and 4 of 4 inner-race faults instead of 1 and 2.

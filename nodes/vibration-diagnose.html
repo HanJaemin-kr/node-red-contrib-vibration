@@ -206,7 +206,9 @@
     <h3>Details</h3>
     <p>Inputs longer than 1,048,576 samples are rejected; raise the limit with <code>vibrationMaxSamples</code> in settings.js.</p>
     <p>Without <code>msg.rpm</code>, the node looks for the 1X peak within the tolerance around the nominal
-       speed and falls back to nominal (with a warning) when none stands out.</p>
+       speed and falls back to nominal (with a warning) when none stands out. A speed estimated from a record under
+       about 45 revolutions can be an unrelated line, so it adds a warning too: use a longer record or a measured
+       <code>msg.rpm</code>.</p>
     <p><code>ratio</code> is the amplitude at a frequency divided by the median of its surroundings;
        <code>harmonics</code> counts consecutive multiples whose ratio reaches the threshold. A bearing
        finding needs at least 1x and 2x; three or more harmonics, or inner-race lines with 1X sidebands,

@@ -108,7 +108,8 @@ overrides the band; `msg.band = 'auto'` chooses the most impulsive band between 
 Fault-cause indicators from a vibration waveform (acceleration, velocity or displacement), in one node:
 
 - **Shaft speed**: `msg.rpm` if present, otherwise the 1X peak near the nominal speed (± tolerance),
-  falling back to nominal with a warning.
+  falling back to nominal with a warning. An estimate from a record under about 45 revolutions also adds a
+  warning, because it can be an unrelated line; use a longer record or a measured `msg.rpm`.
 - **Shaft levels**: 1X, 2X, 3X in mm/s RMS and the 2X/1X ratio.
 - **Bearing defects**: BPFO, BPFI, BSF and FTF from bearing geometry (balls, ball and pitch diameter,
   contact angle) or catalogue orders, each with its envelope amplitude, ratio to the surrounding
