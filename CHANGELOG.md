@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format follows
   end, MFPT and UPM included as download lists). In the repository only, not in the npm package.
 - `vibration-envelope` and `vibration-diagnose`: `msg.band = 'auto'` chooses the most impulsive band between 500 Hz and 10 kHz for each
   message, also as the `band` option of `envelope.envelope`, `envelope.envelopeSpectrum` and `diagnose.analyze`. The default band stays 500-2000 Hz.
+- Grafana dashboard: two panels with the moving average and the slope of the velocity RMS from the `trend` node. The Docker demo and
+  the **influxdb-grafana** example write them to the measurement `trend`; for your own flow, see `grafana/README.md`.
 
 - `vibration-diagnose`: a sensor with several axes can send `{ x: [...], y: [...], z: [...] }`. The output is `{ axes, findings }`, with the
   result of each axis and the findings of all, each with its `axis`. The flat format puts the axis before the field, such as
@@ -19,6 +21,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `vibration-diagnose`: a shaft speed estimated from a record under about 45 revolutions now adds a warning. Such a record is
+  too short to average, so the estimate can be an unrelated line near the nominal speed. The estimate itself is unchanged.
 - `vibration-diagnose`: in records longer than about 45 shaft revolutions, a faint unrelated line near the nominal speed is
   no longer taken for the shaft speed. The speed is estimated from a spectrum averaged over blocks of 30 revolutions. On the UPM
   recordings with 10 s segments and a nominal speed, this finds 4 of 4 outer-race and 4 of 4 inner-race faults instead of 1 and 2.

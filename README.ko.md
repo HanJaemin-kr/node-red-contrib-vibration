@@ -106,7 +106,8 @@ msg.bands = [
 진동 파형(가속도, 속도, 변위)에서 고장 원인 지표를 한 번에 계산합니다.
 
 - **회전속도**: `msg.rpm`이 있으면 그 값을, 없으면 정격 속도 ±허용범위에서 찾은 1X 피크를 씁니다.
-  피크가 뚜렷하지 않으면 정격 속도를 쓰고 경고를 남깁니다.
+  피크가 뚜렷하지 않으면 정격 속도를 쓰고 경고를 남깁니다. 약 45회전보다 짧은 기록에서 추정한 속도는 관련 없는 피크일 수 있어
+  역시 경고를 남깁니다. 더 긴 기록이나 측정한 `msg.rpm`을 쓰세요.
 - **축 성분**: 1X, 2X, 3X 진동 속도(mm/s RMS)와 2X/1X 비율.
 - **베어링 결함**: 베어링 형상값(볼 개수, 볼·피치 지름, 접촉각)이나 카탈로그 결함 차수로 BPFO, BPFI,
   BSF, FTF를 계산하고, 각각의 엔벨로프 진폭, 주변 배경 대비 비율, 연속 하모닉 개수를 냅니다.
@@ -190,7 +191,7 @@ features, fft, envelope, diagnose, trend 노드에는 **Format** 옵션이 있�
 
 예제의 **store-and-chart**를 가져오면 동작하는 플로우를 볼 수 있습니다.
 
-InfluxDB 2와 Grafana는 [grafana/](grafana/README.md)를 참고하세요. 예제 플로우(**influxdb-grafana**)와 속도 RMS, 베어링 지표,
+InfluxDB 2와 Grafana는 [grafana/](grafana/README.md)를 참고하세요. 예제 플로우(**influxdb-grafana**)와 속도 RMS와 그 추세, 베어링 지표,
 고장 레벨 패널이 있는 가져오기용 대시보드가 들어 있습니다.
 
 ## 예제
@@ -198,7 +199,7 @@ InfluxDB 2와 Grafana는 [grafana/](grafana/README.md)를 참고하세요. 예�
 **메뉴 → Import → Examples → node-red-contrib-vibration** 에서 가져오세요.
 
 - **vibration-monitoring**: 펌프 가속도계를 모사해 features, fft, zone을 거치는 플로우입니다.
-- **influxdb-grafana**: 펌프를 모사해 features와 diagnosis 결과를 InfluxDB에 저장하는 플로우입니다.
+- **influxdb-grafana**: 펌프를 모사해 features, trend, diagnosis 결과를 InfluxDB에 저장하는 플로우입니다.
   [grafana/](grafana/README.md)의 Grafana 대시보드와 함께 씁니다.
 - **store-and-chart**: features는 flat 출력(InfluxDB용), fft는 series 출력(차트용)으로 내보내는 플로우입니다.
 - **bearing-diagnosis**: 6205 베어링이 달린 펌프를 모사해 정상과 외륜 결함 메시지를 번갈아 보내고,

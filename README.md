@@ -108,7 +108,8 @@ overrides the band; `msg.band = 'auto'` chooses the most impulsive band between 
 Fault-cause indicators from a vibration waveform (acceleration, velocity or displacement), in one node:
 
 - **Shaft speed**: `msg.rpm` if present, otherwise the 1X peak near the nominal speed (± tolerance),
-  falling back to nominal with a warning.
+  falling back to nominal with a warning. An estimate from a record under about 45 revolutions also adds a
+  warning, because it can be an unrelated line; use a longer record or a measured `msg.rpm`.
 - **Shaft levels**: 1X, 2X, 3X in mm/s RMS and the 2X/1X ratio.
 - **Bearing defects**: BPFO, BPFI, BSF and FTF from bearing geometry (balls, ball and pitch diameter,
   contact angle) or catalogue orders, each with its envelope amplitude, ratio to the surrounding
@@ -193,14 +194,14 @@ features, fft, envelope, diagnose and trend have a **Format** option (default: o
 Import **store-and-chart** from the examples for a working flow.
 
 For InfluxDB 2 and Grafana, see [grafana/](grafana/README.md): an example flow (**influxdb-grafana**) and an
-importable dashboard with velocity RMS, bearing indicators and fault levels.
+importable dashboard with velocity RMS and its trend, bearing indicators and fault levels.
 
 ## Example
 
 Import **Menu → Import → Examples → node-red-contrib-vibration**:
 
 - **vibration-monitoring** simulates an accelerometer on a pump and runs it through features, fft and zone.
-- **influxdb-grafana** simulates a pump and writes features and diagnosis to InfluxDB for the Grafana dashboard in [grafana/](grafana/README.md).
+- **influxdb-grafana** simulates a pump and writes features, trend and diagnosis to InfluxDB for the Grafana dashboard in [grafana/](grafana/README.md).
 - **store-and-chart** runs features with flat output (for InfluxDB) and fft with series output (for a chart).
 - **bearing-diagnosis** simulates a pump with a 6205 bearing, alternating healthy and outer-race
   defect messages, and runs it through diagnose and envelope.

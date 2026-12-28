@@ -1,6 +1,6 @@
 # Grafana dashboard
 
-A dashboard for the **flat output** of the `features` and `diagnose` nodes, stored in InfluxDB 2 and read with Flux.
+A dashboard for the **flat output** of the `features`, `trend` and `diagnose` nodes, stored in InfluxDB 2 and read with Flux.
 
 ![Dashboard](../docs/images/grafana-dashboard.png)
 
@@ -12,6 +12,8 @@ A dashboard for the **flat output** of the `features` and `diagnose` nodes, stor
 | Worst level now | `worstLevel` | `diagnosis` |
 | Crest factor and kurtosis | `crestFactor`, `kurtosis` | `features` |
 | Shaft 1X and 2X (mm/s) | `x1`, `x2` | `diagnosis` |
+| Moving average of the velocity RMS (mm/s) | `ewma` | `trend` |
+| Slope of the velocity RMS (mm/s per hour) | `slopePerHour` | `trend` |
 
 The boundary lines on the first panel are an example for one machine class. Change the thresholds of that panel
 to match your machine and your copy of the standard.
@@ -24,17 +26,17 @@ to match your machine and your copy of the standard.
 
 1. Install [node-red-contrib-influxdb](https://flows.nodered.org/node/node-red-contrib-influxdb) in Node-RED.
 2. Import the example flow **influxdb-grafana** (Menu → Import → Examples → node-red-contrib-vibration).
-   It simulates a pump, runs `features` and `diagnose` with **Flat numbers**, joins fields and tags with a change node
-   and writes them with two `influxdb out` nodes (measurements `features` and `diagnosis`).
+   It simulates a pump, runs `features`, `trend` (on `payload.velocityRms`) and `diagnose` with **Flat numbers**, joins fields and
+   tags with a change node and writes them with three `influxdb out` nodes (measurements `features`, `trend` and `diagnosis`).
 3. Edit the `InfluxDB 2` config node: URL, and the API token with write access. Set organisation and bucket on
-   both `influxdb out` nodes. Deploy.
+   the three `influxdb out` nodes. Deploy.
 4. In Grafana, add an **InfluxDB** data source with query language **Flux**, your organisation, default bucket and a
    token with read access.
 5. Import `vibration-dashboard.json` (Dashboards → New → Import). Choose the InfluxDB data source in the **Data source** variable at the top.
 6. Set the **Bucket** variable if it is not `vibration`. **Machine (topic)** lists the `topic` tag values, which come
    from `msg.topic` in Node-RED.
 
-To use your own flow, send `msg.topic` (the machine name), keep the measurement names `features` and `diagnosis`, and join
+To use your own flow, send `msg.topic` (the machine name), keep the measurement names `features`, `trend` and `diagnosis`, and join
 fields and tags with a change node: set `msg.payload` to the JSONata expression `[payload, tags]`.
 
 ## Notes

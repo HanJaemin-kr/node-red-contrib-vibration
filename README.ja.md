@@ -105,7 +105,8 @@ msg.bands = [
 振動波形(加速度、速度、変位)から故障原因の指標を 1 つのノードでまとめて計算します。
 
 - **回転速度**: `msg.rpm` があればその値を、なければ定格速度 ± 許容範囲で見つけた 1X ピークを使います。
-  ピークがはっきりしない場合は定格速度を使い、警告を残します。
+  ピークがはっきりしない場合は定格速度を使い、警告を残します。約 45 回転より短い記録から推定した速度は無関係なピークの可能性があるため、
+  同じく警告を残します。より長い記録か、測定した `msg.rpm` を使ってください。
 - **軸成分**: 1X、2X、3X の振動速度(mm/s RMS)と 2X/1X 比。
 - **軸受欠陥**: 軸受の形状値(ボール数、ボール径・ピッチ径、接触角)またはカタログの欠陥次数から BPFO、BPFI、
   BSF、FTF を計算し、それぞれのエンベロープ振幅、周囲のバックグラウンドに対する比、連続する高調波の数を
@@ -180,7 +181,7 @@ vibrationMaxSamples: 2097152,
 
 動作するフローは、サンプルの **store-and-chart** を読み込んでください。
 
-InfluxDB 2 と Grafana については [grafana/](grafana/README.md) を参照してください。サンプルフロー(**influxdb-grafana**)と、速度 RMS、軸受指標、欠陥レベルを表示する読み込み可能なダッシュボードがあります。
+InfluxDB 2 と Grafana については [grafana/](grafana/README.md) を参照してください。サンプルフロー(**influxdb-grafana**)と、速度 RMS とその傾向、軸受指標、欠陥レベルを表示する読み込み可能なダッシュボードがあります。
 
 ## 例
 
@@ -189,7 +190,7 @@ InfluxDB 2 と Grafana については [grafana/](grafana/README.md) を参照�
 - **vibration-monitoring**: ポンプの加速度センサを模擬し、features、fft、zone を通すフローです。
 - **bearing-diagnosis**: 6205 軸受を備えたポンプを模擬し、正常と外輪欠陥のメッセージを交互に送って、
   diagnose と envelope を通すフローです。
-- **influxdb-grafana**: ポンプを模擬し、特徴量と診断結果を InfluxDB に書き込んで、`grafana/` の Grafana ダッシュボードに表示するフローです。
+- **influxdb-grafana**: ポンプを模擬し、特徴量、傾向、診断結果を InfluxDB に書き込んで、`grafana/` の Grafana ダッシュボードに表示するフローです。
 - **store-and-chart**: features を flat 出力(InfluxDB 用)、fft を series 出力(チャート用)で実行するフローです。
 - **trend**: ゆっくり上昇する値を 2 つのトピックで trend ノードに送り、debug ノードでトピックごとの value、ewma、slopePerHour、count を表示するフローです。
 

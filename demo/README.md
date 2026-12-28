@@ -19,11 +19,15 @@ Data appears after a few seconds. A simulated 1500 rpm pump with a 6205 bearing 
 signal (`pump-01 (healthy)`) and an outer-race defect (`pump-01 (outer-race defect)`) every 2 seconds, so the
 `BPFO_ratio` panel and the fault level timeline show both cases side by side.
 
+The last two panels show the trend of the velocity RMS: its moving average, and its slope in mm/s per hour over the last 50
+values of each case. The simulated level is steady, so the slope stays close to zero.
+
 ## What runs
 
 ```text
 inject (2 s) -> simulated accelerometer -> features (flat) -> change [payload, tags] -> influxdb out (features)
-                                        -> diagnose (flat)  -> change [payload, tags] -> influxdb out (diagnosis)
+                                                           -> trend (flat) -> change [payload, tags] -> influxdb out (trend)
+                                        -> diagnose (flat) -> change [payload, tags] -> influxdb out (diagnosis)
 ```
 
 - **nodered**: built from this checkout (`../lib`, `../nodes`), so the demo always runs the code in the repository,

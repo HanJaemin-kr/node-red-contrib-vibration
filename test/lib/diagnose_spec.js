@@ -258,6 +258,22 @@ describe('lib/diagnose analyze', function () {
         speed.hz.should.be.approximately(24.7, 0.05);
     });
 
+    it('warns when the speed is estimated from a record too short to average', function () {
+        const rate = 2048;
+        const estimateWarnings = (revolutions, extra) => {
+            const samples = Math.round(revolutions / shaftHz * rate);
+            const x = sig.add(sig.tone(samples, rate, 24.7, 0.05), sig.noise(samples, 0.02, 1));
+            const r = analyze(x, rate, Object.assign({ nominalRpm: rpm }, extra));
+            r.speed.source.should.equal(extra ? 'msg' : 'estimated');
+            return (r.warnings || []).filter(w => /shaft speed estimated from fewer than 45 revolutions/.test(w)).length;
+        };
+        estimateWarnings(25).should.equal(1);
+        estimateWarnings(44).should.equal(1);
+        estimateWarnings(46).should.equal(0);
+        estimateWarnings(25, { rpm: 1482 }).should.equal(0);
+        run(sig.noise(n, 0.02, 15)).warnings.should.eql(['no 1X peak found near nominal speed; using nominal']);
+    });
+
     describe('analyzeAxes', function () {
         const opts = { nominalRpm: rpm, bearing: BEARING_6205, band: [2000, 4000] };
         const samples = {
