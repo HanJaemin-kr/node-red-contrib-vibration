@@ -32,6 +32,7 @@ const PARALLEL = 4; // enough to be quick, few enough to be polite to a universi
 const ATTEMPTS = 3;
 const REDIRECTS = 10;
 const TIMEOUT_MS = 10 * 60 * 1000; // some archives need minutes for a 50 MB file
+const USER_AGENT = 'node-red-contrib-vibration'; // Zenodo answers 403 to fetch's own, "node"
 
 async function fetchBuffer(url, retryMs) {
     for (let attempt = 1; ; attempt++) {
@@ -40,7 +41,7 @@ async function fetchBuffer(url, retryMs) {
             let current = url;
             for (let hops = 0; ; hops++) {
                 if (new URL(current).protocol !== 'https:') { throw new Error('redirected to ' + current + ', which is not https'); }
-                const res = await fetch(current, { signal, redirect: 'manual' });
+                const res = await fetch(current, { signal, redirect: 'manual', headers: { 'user-agent': USER_AGENT } });
                 if ([301, 302, 303, 307, 308].includes(res.status)) {
                     const location = res.headers.get('location');
                     await res.body?.cancel();

@@ -190,10 +190,12 @@ describe('bench', function () {
                 calls.should.eql(Array(3).fill(rec('a.csv').url));
             });
 
-            it('follows relative HTTPS redirects and downloads a recording once', async function () {
+            it('follows relative HTTPS redirects, names itself at each and downloads a recording once', async function () {
                 const calls = [];
-                global.fetch = async url => {
+                const agents = [];
+                global.fetch = async (url, options) => {
                     calls.push(url);
+                    agents.push(new Headers(options.headers).get('user-agent'));
                     return calls.length === 1
                         ? reply('', { ok: false, status: 302, headers: new Headers({ location: '/recording' }) })
                         : reply('waveform');
@@ -202,6 +204,7 @@ describe('bench', function () {
                 await download([record], dir, undefined, 1);
                 await download([record], dir, undefined, 1);
                 calls.should.eql([record.url, 'https://example.invalid/recording']);
+                agents.should.eql(['node-red-contrib-vibration', 'node-red-contrib-vibration']);
                 fs.readFileSync(locate(dir, record), 'utf8').should.equal('waveform');
             });
 
