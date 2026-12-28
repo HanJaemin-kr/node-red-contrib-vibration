@@ -21,6 +21,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `vibration-diagnose`: records of 30 to 45 shaft revolutions raise fewer false bearing findings. Their envelope spectrum is now
+  the average of two overlapping blocks of 20 to 30 revolutions, not one spectrum. On the UPM recordings with 5 s segments, 0 of 3
+  healthy recordings get a `cage` finding instead of 2, and as many faults are found as before. `ratio` of such records is lower
+  now, as for longer ones: if you compare it with a baseline or limit, set those again.
 - `vibration-diagnose`: a shaft speed estimated from a record under about 45 revolutions now adds a warning. Such a record is
   too short to average, so the estimate can be an unrelated line near the nominal speed. The estimate itself is unchanged.
 - `vibration-diagnose`: in records longer than about 45 shaft revolutions, a faint unrelated line near the nominal speed is

@@ -19,8 +19,8 @@ describe('lib/diagnose analyze', function () {
     const rpm = 1500, shaftHz = 25;
     const orders = faultOrders(BEARING_6205);
 
-    function run(x, extra) {
-        return analyze(x, fs, Object.assign({ unit: 'g', nominalRpm: rpm, bearing: BEARING_6205, band: [2000, 4000] }, extra));
+    function run(x, extra, rate = fs) {
+        return analyze(x, rate, Object.assign({ unit: 'g', nominalRpm: rpm, bearing: BEARING_6205, band: [2000, 4000] }, extra));
     }
 
     it('detects an outer-race defect', function () {
@@ -68,6 +68,26 @@ describe('lib/diagnose analyze', function () {
         const bearing = { balls: 9, ballDiameter: 1, pitchDiameter: 5.5, contactAngle: 0 };
         const x = sig.add(sig.impacts(n, fs, { faultHz: faultOrders(bearing).BPFI * shaftHz, amp: 0.5 }), sig.noise(n, 0.02, 4));
         run(x, { rpm, bearing }).findings.map(f => f.fault).should.eql(['inner-race']);
+    });
+
+    it('rarely takes weak cage lines of a record of 30 to 45 revolutions for a defect', function () {
+        const rate = 8192;
+        const cageFindings = depth => {
+            let found = 0;
+            for (const revolutions of [36, 42, 44]) {
+                const samples = Math.round(revolutions / shaftHz * rate);
+                for (let seed = 1; seed <= 10; seed++) {
+                    const x = sig.noise(samples, 1, seed).map((v, i) => {
+                        const angle = 2 * Math.PI * orders.FTF * shaftHz * i / rate;
+                        return v * (1 + depth * Math.cos(angle) + 0.7 * depth * Math.cos(2 * angle));
+                    });
+                    found += run(x, { rpm, band: [1000, 3000] }, rate).findings.filter(f => f.fault === 'cage').length;
+                }
+            }
+            return found;
+        };
+        cageFindings(0.05).should.be.belowOrEqual(2);
+        cageFindings(0.3).should.equal(30);
     });
 
     describe('on a 10 s record', function () {

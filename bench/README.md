@@ -105,8 +105,9 @@ reason below.
   all 16, but also gave a finding on 3 of 4 healthy recordings.
 - **A nominal speed 1.5% off already costs findings** when no 1X peak is found, because defect lines are searched within 1%.
   The `using nominal` warning marks these results.
-- **The result depends on record length.** With 5 s segments and the default band, 2 of 3 healthy UPM recordings get a `cage`
-  finding (none with 1 s or 10 s). On the CWRU fan end, `auto` raises 1 false alarm in 4 with 5 s and 10 s, none with 1 s.
+- **The result depends on record length.** On the CWRU fan end, `auto` raises 1 false alarm in 4 with 5 s and 10 s, none with 1 s.
+- **Healthy bearings can have weak cage lines.** The 3 healthy UPM recordings do, near the threshold: with 5 s segments and the
+  default band, 4 of 33 segments still get a `cage` finding, though no recording does.
 
 **What the datasets cannot show**
 
