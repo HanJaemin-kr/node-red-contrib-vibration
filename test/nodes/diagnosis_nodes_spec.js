@@ -292,6 +292,27 @@ describe('diagnosis nodes', function () {
                 n1.receive({ payload: { x: quiet(), y: [1, NaN] } });
                 String((await p).err).should.match(/y: input\[1\] is not a finite number/);
             });
+
+            it('names the axis that cannot be analyzed', async function () {
+                await helper.load(diagnoseNode, flow({}));
+                const n1 = helper.getNode('n1');
+                const p = nextError(n1);
+                n1.receive({ payload: { x: quiet(), y: [1] } });
+                String((await p).err).should.match(/y: need at least 2 samples/);
+            });
+
+            it('sums up only the axes of the message', async function () {
+                await helper.load(diagnoseNode, flow({ format: 'flat' }));
+                const received = [];
+                for (const payload of [{ x: quiet(), y: outerRaceSignal() }, { x: quiet() }]) {
+                    const p = nextMessage(helper.getNode('out'));
+                    helper.getNode('n1').receive({ payload });
+                    received.push((await p).payload);
+                }
+                received.map(flat => flat.worstLevel).should.eql([2, 0]);
+                received[0].should.have.property('y_worstLevel', 2);
+                Object.keys(received[1]).filter(key => key.startsWith('y_')).should.eql([]);
+            });
         });
 
         describe('changed findings', function () {

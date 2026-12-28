@@ -188,10 +188,11 @@
                 <li><code>warnings[]</code> when the analysis was degraded</li>
             </ul>
             With several axes: <code>axes {x, y, z}</code>, each with the fields above, analyzed by itself, and <code>findings</code> of all axes, each with
-            its <code>axis</code>. <code>changed</code> is then for all axes together.
+            its <code>axis</code>. <code>changed</code> is then for all axes together. Both cover only the axes in that message and say
+            nothing about an axis that is missing from it.
         </dd>
         <dt>payload <span class="property-type">object</span> · tags</dt>
-        <dd>With <i>Flat numbers</i>: a flat object of numbers, <code>speedHz, speedRpm, x1, x2, x3, x2_x1, bandLow, bandHigh, envPeak1_freq, envPeak1_order, envPeak1_amp, …, BPFO_ratio, BPFO_amp, BPFO_harmonics, …, level_outer_race, …, findingCount, worstLevel</code>. Levels are 0 (none), 1 (medium) and 2 (high). With several axes, the fields of each start with its name, such as <code>x_BPFO_ratio</code>, and the levels, <code>findingCount</code> and <code>worstLevel</code> without one are for all axes. <code>msg.tags</code> gets <code>topic</code> from <code>msg.topic</code> (string, number or boolean) and keeps tags set earlier in the flow. Combine them with a change node (<code>[payload, tags]</code>) for node-red-contrib-influxdb.</dd>
+        <dd>With <i>Flat numbers</i>: a flat object of numbers, <code>speedHz, speedRpm, x1, x2, x3, x2_x1, bandLow, bandHigh, envPeak1_freq, envPeak1_order, envPeak1_amp, …, BPFO_ratio, BPFO_amp, BPFO_harmonics, …, level_outer_race, …, findingCount, worstLevel</code>. Levels are 0 (none), 1 (medium) and 2 (high). With several axes, the fields of each start with its name, such as <code>x_BPFO_ratio</code>, and the levels, <code>findingCount</code> and <code>worstLevel</code> without one are for all axes in that message: a <code>worstLevel</code> of 0 says nothing about an axis that is missing from it. <code>msg.tags</code> gets <code>topic</code> from <code>msg.topic</code> (string, number or boolean) and keeps tags set earlier in the flow. Combine them with a change node (<code>[payload, tags]</code>) for node-red-contrib-influxdb.</dd>
     </dl>
     <p>With <strong>Only send when findings change</strong> the node updates its status for every message but
        only sends a message when <code>changed</code> is true. It remembers the last 1000 topics; a topic not seen

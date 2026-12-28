@@ -302,6 +302,10 @@ describe('lib/diagnose analyze', function () {
         it('requires an axis', function () {
             (() => analyzeAxes({}, fs, opts)).should.throw(/x, y and z/);
         });
+
+        it('names the axis that cannot be analyzed', function () {
+            (() => analyzeAxes({ x: samples.x, y: [1] }, fs, opts)).should.throw(RangeError, { message: 'y: need at least 2 samples' });
+        });
     });
 
     it('requires a speed', function () {

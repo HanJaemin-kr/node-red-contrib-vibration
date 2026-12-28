@@ -31,9 +31,10 @@
             </ul>
             複数軸の場合は、軸ごとに解析した結果が上と同じフィールドで <code>axes {x, y, z}</code> に入り、<code>findings</code> にはすべての軸の診断結果が
             <code>axis</code> 付きで入ります。このとき <code>changed</code> はすべての軸をまとめて比較します。
+            どちらもそのメッセージに含まれる軸だけを対象とし、含まれていない軸が正常という意味ではありません。
         </dd>
         <dt>payload <span class="property-type">object</span> · tags</dt>
-        <dd><i>Flat numbers</i> 形式では <code>speedHz, speedRpm, x1, x2, x3, x2_x1, bandLow, bandHigh, envPeak1_freq, envPeak1_order, envPeak1_amp, …, BPFO_ratio, BPFO_amp, BPFO_harmonics, …, level_outer_race, …, findingCount, worstLevel</code> をフラットな数値オブジェクトとして出力します。レベルは 0（なし）、1（中）、2（高）です。複数軸の場合、各軸のフィールドは <code>x_BPFO_ratio</code> のように軸名で始まり、軸名のないレベルと <code>findingCount</code>、<code>worstLevel</code> はすべての軸に対する値です。<code>msg.tags</code> には <code>msg.topic</code>（string、number または boolean）から <code>topic</code> が設定され、上流のタグも保持されます。node-red-contrib-influxdb には change ノードで <code>[payload, tags]</code> にまとめて渡してください。</dd>
+        <dd><i>Flat numbers</i> 形式では <code>speedHz, speedRpm, x1, x2, x3, x2_x1, bandLow, bandHigh, envPeak1_freq, envPeak1_order, envPeak1_amp, …, BPFO_ratio, BPFO_amp, BPFO_harmonics, …, level_outer_race, …, findingCount, worstLevel</code> をフラットな数値オブジェクトとして出力します。レベルは 0（なし）、1（中）、2（高）です。複数軸の場合、各軸のフィールドは <code>x_BPFO_ratio</code> のように軸名で始まり、軸名のないレベルと <code>findingCount</code>、<code>worstLevel</code> はそのメッセージに含まれるすべての軸に対する値です。<code>worstLevel</code> が 0 でも、含まれていない軸が正常という意味ではありません。<code>msg.tags</code> には <code>msg.topic</code>（string、number または boolean）から <code>topic</code> が設定され、上流のタグも保持されます。node-red-contrib-influxdb には change ノードで <code>[payload, tags]</code> にまとめて渡してください。</dd>
     </dl>
     <p><strong>Only send when findings change</strong> を有効にすると、すべてのメッセージでステータスを更新しつつ <code>changed</code> が true のときだけメッセージを送信します。直近 1000 件の topic を記憶し、それより古くなって破棄された topic は再び変化ありとみなされます。</p>
     <h3>入力単位</h3>

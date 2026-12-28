@@ -31,9 +31,10 @@
             </ul>
             축이 여러 개이면 <code>axes {x, y, z}</code>에 따로 분석한 축별 결과가 위와 같은 필드로 들어가고, <code>findings</code>에는 모든 축의 진단 결과가
             <code>axis</code>와 함께 모입니다. 이때 <code>changed</code>는 모든 축을 함께 비교합니다.
+            둘 다 해당 메시지에 들어 있는 축만 다루며, 빠진 축이 정상이라는 뜻은 아닙니다.
         </dd>
         <dt>payload <span class="property-type">object</span> · tags</dt>
-        <dd><i>Flat numbers</i> 형식에서는 <code>speedHz, speedRpm, x1, x2, x3, x2_x1, bandLow, bandHigh, envPeak1_freq, envPeak1_order, envPeak1_amp, …, BPFO_ratio, BPFO_amp, BPFO_harmonics, …, level_outer_race, …, findingCount, worstLevel</code>이 평탄한 숫자 객체로 출력됩니다. 수준은 0(없음), 1(보통), 2(높음)입니다. 축이 여러 개이면 축별 필드는 <code>x_BPFO_ratio</code>처럼 축 이름으로 시작하고, 축 이름이 없는 수준 필드와 <code>findingCount</code>, <code>worstLevel</code>은 모든 축에 대한 값입니다. <code>msg.tags</code>에는 <code>msg.topic</code>(string, number 또는 boolean)에서 가져온 <code>topic</code>이 설정되고 이전 태그는 유지됩니다. node-red-contrib-influxdb에는 change 노드로 <code>[payload, tags]</code>를 묶어 전달하세요.</dd>
+        <dd><i>Flat numbers</i> 형식에서는 <code>speedHz, speedRpm, x1, x2, x3, x2_x1, bandLow, bandHigh, envPeak1_freq, envPeak1_order, envPeak1_amp, …, BPFO_ratio, BPFO_amp, BPFO_harmonics, …, level_outer_race, …, findingCount, worstLevel</code>이 평탄한 숫자 객체로 출력됩니다. 수준은 0(없음), 1(보통), 2(높음)입니다. 축이 여러 개이면 축별 필드는 <code>x_BPFO_ratio</code>처럼 축 이름으로 시작하고, 축 이름이 없는 수준 필드와 <code>findingCount</code>, <code>worstLevel</code>은 해당 메시지에 들어 있는 모든 축에 대한 값입니다. <code>worstLevel</code>이 0이어도 빠진 축이 정상이라는 뜻은 아닙니다. <code>msg.tags</code>에는 <code>msg.topic</code>(string, number 또는 boolean)에서 가져온 <code>topic</code>이 설정되고 이전 태그는 유지됩니다. node-red-contrib-influxdb에는 change 노드로 <code>[payload, tags]</code>를 묶어 전달하세요.</dd>
     </dl>
     <p><strong>Only send when findings change</strong> 옵션을 켜면 매 메시지마다 노드 상태를 갱신하되 <code>changed</code>가 true일 때만 메시지를 출력합니다. 최근 1000개 topic을 기억하며, 그 밖으로 밀려난 topic은 다시 변경된 것으로 취급됩니다.</p>
     <h3>입력 단위</h3>

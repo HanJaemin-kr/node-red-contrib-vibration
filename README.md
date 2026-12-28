@@ -141,6 +141,8 @@ Fault-cause indicators from a vibration waveform (acceleration, velocity or disp
 
 For a sensor with several axes, send `{ x: [...], y: [...], z: [...] }`, or two of them. Each axis is analyzed by itself, its shaft
 speed included, and `findings` holds those of all axes. `changed` looks at all of them, and the length limit applies to each axis.
+`findings`, `changed`, and the levels, `findingCount` and `worstLevel` of the flat output cover only the axes in that message: a
+`worstLevel` of 0 says nothing about an axis that is missing, so check that its own fields, such as `y_worstLevel`, are there.
 
 ```js
 {
