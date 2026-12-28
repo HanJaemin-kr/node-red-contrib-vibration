@@ -183,14 +183,14 @@ features, fft, envelope, diagnose and trend have a **Format** option (default: o
 Import **store-and-chart** from the examples for a working flow.
 
 For InfluxDB 2 and Grafana, see [grafana/](grafana/README.md): an example flow (**influxdb-grafana**) and an
-importable dashboard with velocity RMS, bearing indicators and fault levels.
+importable dashboard with velocity RMS and its trend, bearing indicators and fault levels.
 
 ## Example
 
 Import **Menu → Import → Examples → node-red-contrib-vibration**:
 
 - **vibration-monitoring** simulates an accelerometer on a pump and runs it through features, fft and zone.
-- **influxdb-grafana** simulates a pump and writes features and diagnosis to InfluxDB for the Grafana dashboard in [grafana/](grafana/README.md).
+- **influxdb-grafana** simulates a pump and writes features, trend and diagnosis to InfluxDB for the Grafana dashboard in [grafana/](grafana/README.md).
 - **store-and-chart** runs features with flat output (for InfluxDB) and fft with series output (for a chart).
 - **bearing-diagnosis** simulates a pump with a 6205 bearing, alternating healthy and outer-race
   defect messages, and runs it through diagnose and envelope.

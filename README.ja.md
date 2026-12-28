@@ -170,7 +170,7 @@ vibrationMaxSamples: 2097152,
 
 動作するフローは、サンプルの **store-and-chart** を読み込んでください。
 
-InfluxDB 2 と Grafana については [grafana/](grafana/README.md) を参照してください。サンプルフロー(**influxdb-grafana**)と、速度 RMS、軸受指標、欠陥レベルを表示する読み込み可能なダッシュボードがあります。
+InfluxDB 2 と Grafana については [grafana/](grafana/README.md) を参照してください。サンプルフロー(**influxdb-grafana**)と、速度 RMS とその傾向、軸受指標、欠陥レベルを表示する読み込み可能なダッシュボードがあります。
 
 ## 例
 
@@ -179,7 +179,7 @@ InfluxDB 2 と Grafana については [grafana/](grafana/README.md) を参照�
 - **vibration-monitoring**: ポンプの加速度センサを模擬し、features、fft、zone を通すフローです。
 - **bearing-diagnosis**: 6205 軸受を備えたポンプを模擬し、正常と外輪欠陥のメッセージを交互に送って、
   diagnose と envelope を通すフローです。
-- **influxdb-grafana**: ポンプを模擬し、特徴量と診断結果を InfluxDB に書き込んで、`grafana/` の Grafana ダッシュボードに表示するフローです。
+- **influxdb-grafana**: ポンプを模擬し、特徴量、傾向、診断結果を InfluxDB に書き込んで、`grafana/` の Grafana ダッシュボードに表示するフローです。
 - **store-and-chart**: features を flat 出力(InfluxDB 用)、fft を series 出力(チャート用)で実行するフローです。
 - **trend**: ゆっくり上昇する値を 2 つのトピックで trend ノードに送り、debug ノードでトピックごとの value、ewma、slopePerHour、count を表示するフローです。
 

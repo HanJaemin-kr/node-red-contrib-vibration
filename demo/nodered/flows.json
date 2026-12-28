@@ -4,7 +4,7 @@
         "type": "tab",
         "label": "InfluxDB and Grafana",
         "disabled": false,
-        "info": "Demo flow: a simulated pump writes features and diagnosis to InfluxDB; open Grafana to see the dashboard."
+        "info": "Demo flow: a simulated pump writes features, trend and diagnosis to InfluxDB; open Grafana to see the dashboard."
     },
     {
         "id": "d4e3f20000000001",
@@ -63,7 +63,8 @@
         "decimals": 4,
         "wires": [
             [
-                "d4e3f20000000008"
+                "d4e3f20000000008",
+                "d4e3f2000000000a"
             ]
         ],
         "x": 560,
@@ -100,7 +101,7 @@
             ]
         ],
         "x": 560,
-        "y": 200,
+        "y": 300,
         "format": "flat",
         "name": ""
     },
@@ -150,6 +151,72 @@
         "wires": []
     },
     {
+        "id": "d4e3f2000000000a",
+        "type": "vibration-trend",
+        "z": "d4e3f20000000000",
+        "name": "",
+        "property": "payload.velocityRms",
+        "output": "payload",
+        "format": "flat",
+        "windowUnit": "samples",
+        "windowSize": 50,
+        "alpha": 0.2,
+        "persist": false,
+        "decimals": 4,
+        "wires": [
+            [
+                "d4e3f2000000000b"
+            ]
+        ],
+        "x": 800,
+        "y": 200
+    },
+    {
+        "id": "d4e3f2000000000b",
+        "type": "change",
+        "z": "d4e3f20000000000",
+        "name": "[fields, tags]",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "[payload, tags]",
+                "tot": "jsonata"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "wires": [
+            [
+                "d4e3f2000000000c"
+            ]
+        ],
+        "x": 1010,
+        "y": 200
+    },
+    {
+        "id": "d4e3f2000000000c",
+        "type": "influxdb out",
+        "z": "d4e3f20000000000",
+        "influxdb": "d4e3f20000000020",
+        "name": "",
+        "measurement": "trend",
+        "precision": "",
+        "retentionPolicy": "",
+        "database": "database",
+        "precisionV18FluxV20": "ms",
+        "retentionPolicyV18Flux": "",
+        "org": "demo-org",
+        "bucket": "vibration",
+        "x": 1220,
+        "y": 200,
+        "wires": []
+    },
+    {
         "id": "d4e3f20000000005",
         "type": "change",
         "z": "d4e3f20000000000",
@@ -174,7 +241,7 @@
             ]
         ],
         "x": 800,
-        "y": 200
+        "y": 300
     },
     {
         "id": "d4e3f20000000006",
@@ -191,7 +258,7 @@
         "org": "demo-org",
         "bucket": "vibration",
         "x": 1010,
-        "y": 200,
+        "y": 300,
         "wires": []
     },
     {

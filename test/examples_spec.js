@@ -57,19 +57,40 @@ describe('grafana dashboard', function () {
     });
 
     it('queries only fields the nodes write', function () {
-        const { flatDiagnosis, flatFeatures } = require('../lib/format');
+        const { flatDiagnosis, flatFeatures, flatTrend } = require('../lib/format');
+        const { Trend } = require('../lib/trend');
         const { analyze } = require('../lib/diagnose');
         const sig = require('./signals');
         const diag = flatDiagnosis(analyze(sig.tone(16384, 16384, 25, 1), 16384, {
             nominalRpm: 1500, bearing: { balls: 9, ballDiameter: 7.94, pitchDiameter: 39.04 }
         }));
         const feat = flatFeatures(Object.assign(require('../lib/stats').features(sig.tone(1000, 1000, 50, 1), {}), { velocityRms: 1, velocityBand: [10, 1000] }));
+        const history = new Trend();
+        history.push(1, 0);
+        const fields = { diagnosis: diag, features: feat, trend: flatTrend(history.push(2, 1000)) };
         const text = dash.panels.map(p => p.targets.map(t => t.query).join('\n')).join('\n');
         const wanted = new Set();
-        for (const m of text.matchAll(/r\._field == "([^"]+)"/g)) { wanted.add(m[1]); }
-        for (const f of wanted) { (f in diag || f in feat).should.be.true(f); }
+        for (const p of dash.panels) {
+            const query = p.targets.map(t => t.query).join('\n');
+            const measurement = query.match(/r\._measurement == "([^"]+)"/)[1];
+            for (const m of query.matchAll(/r\._field == "([^"]+)"/g)) {
+                wanted.add(m[1]);
+                (m[1] in fields[measurement]).should.be.true(measurement + ' ' + m[1]);
+            }
+        }
+        for (const f of ['ewma', 'slopePerHour']) { wanted.has(f).should.be.true(f); }
         text.should.match(/r\._field =~ \/\^level_\//);
         Object.keys(diag).filter(k => k.startsWith('level_')).length.should.equal(6);
         wanted.size.should.be.above(5);
     });
+
+    for (const file of ['demo/nodered/flows.json', 'examples/influxdb-grafana.json']) {
+        it('shows every measurement that ' + file + ' writes, and no other', function () {
+            const flow = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
+            const written = flow.filter(n => n.type === 'influxdb out').map(n => n.measurement);
+            const queries = dash.panels.map(p => p.targets.map(t => t.query).join('\n')).join('\n');
+            const shown = new Set(Array.from(queries.matchAll(/r\._measurement == "([^"]+)"/g), m => m[1]));
+            written.sort().should.eql(Array.from(shown).sort());
+        });
+    }
 });

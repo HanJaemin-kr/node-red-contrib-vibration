@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format follows
   end, MFPT and UPM included as download lists). In the repository only, not in the npm package.
 - `vibration-envelope` and `vibration-diagnose`: `msg.band = 'auto'` chooses the most impulsive band between 500 Hz and 10 kHz for each
   message, also as the `band` option of `envelope.envelope`, `envelope.envelopeSpectrum` and `diagnose.analyze`. The default band stays 500-2000 Hz.
+- Grafana dashboard: two panels with the moving average and the slope of the velocity RMS from the `trend` node. The Docker demo and
+  the **influxdb-grafana** example write them to the measurement `trend`; for your own flow, see `grafana/README.md`.
 
 ### Fixed
 

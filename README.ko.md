@@ -180,7 +180,7 @@ features, fft, envelope, diagnose, trend 노드에는 **Format** 옵션이 있�
 
 예제의 **store-and-chart**를 가져오면 동작하는 플로우를 볼 수 있습니다.
 
-InfluxDB 2와 Grafana는 [grafana/](grafana/README.md)를 참고하세요. 예제 플로우(**influxdb-grafana**)와 속도 RMS, 베어링 지표,
+InfluxDB 2와 Grafana는 [grafana/](grafana/README.md)를 참고하세요. 예제 플로우(**influxdb-grafana**)와 속도 RMS와 그 추세, 베어링 지표,
 고장 레벨 패널이 있는 가져오기용 대시보드가 들어 있습니다.
 
 ## 예제
@@ -188,7 +188,7 @@ InfluxDB 2와 Grafana는 [grafana/](grafana/README.md)를 참고하세요. 예�
 **메뉴 → Import → Examples → node-red-contrib-vibration** 에서 가져오세요.
 
 - **vibration-monitoring**: 펌프 가속도계를 모사해 features, fft, zone을 거치는 플로우입니다.
-- **influxdb-grafana**: 펌프를 모사해 features와 diagnosis 결과를 InfluxDB에 저장하는 플로우입니다.
+- **influxdb-grafana**: 펌프를 모사해 features, trend, diagnosis 결과를 InfluxDB에 저장하는 플로우입니다.
   [grafana/](grafana/README.md)의 Grafana 대시보드와 함께 씁니다.
 - **store-and-chart**: features는 flat 출력(InfluxDB용), fft는 series 출력(차트용)으로 내보내는 플로우입니다.
 - **bearing-diagnosis**: 6205 베어링이 달린 펌프를 모사해 정상과 외륜 결함 메시지를 번갈아 보내고,
