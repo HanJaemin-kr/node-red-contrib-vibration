@@ -96,6 +96,19 @@ describe('lib/velocity', function () {
         (() => velocityRms(x, fs, { window: 'toString' })).should.throw(/unknown window/);
     });
 
+    it('rejects a record that the window takes away whole', function () {
+        const rms = window => fft.bandRms([1, -1], 1024, { fmin: 1, fmax: 512, window });
+        for (const window of ['hann', 'blackman']) {
+            (() => rms(window)).should.throw(RangeError, { message: /window is zero at all 2 samples/ });
+        }
+        rms('rectangular').should.equal(1);
+        rms().should.equal(1);
+        rms('hamming').should.be.approximately(1, 1e-12);
+        for (const window of Object.keys(fft.WINDOWS)) {
+            fft.bandRms([1, -1, 1], 1024, { fmin: 1, fmax: 512, window }).should.be.above(0);
+        }
+    });
+
     it('differentiates in fft.bandRms', function () {
         // a 64 Hz tone of amplitude 1 has a derivative of amplitude 2 pi 64
         fft.bandRms(tone(n, fs, 64, 1), fs, { fmin: 20, fmax: 800, differentiate: true })
