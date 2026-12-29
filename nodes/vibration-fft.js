@@ -1,7 +1,7 @@
 'use strict';
 
 const { spectrum, peaks, bandsRms, validateBands } = require('../lib/fft');
-const { flatSpectrum, setTags, spectrumEnd, spectrumSeries, resolveFormat } = require('../lib/format');
+const { DEFAULT_BINS, flatSpectrum, setTags, spectrumEnd, spectrumSeries, spectrumBins, documentTime, toDocument, resolveFormat } = require('../lib/format');
 const { resolveMaxSamples, toSamples, resolveSampleRate, round } = require('../lib/input');
 
 module.exports = function (RED) {
@@ -15,7 +15,8 @@ module.exports = function (RED) {
         const peakCount = config.peaks === '' || config.peaks == null ? 5 : Number(config.peaks);
         const includeSpectrum = config.includeSpectrum === true;
         const maxFrequency = config.maxFrequency === '' || config.maxFrequency == null ? null : Number(config.maxFrequency);
-        const format = resolveFormat(config.format, ['object', 'flat', 'series']);
+        const maxBins = config.maxBins === '' || config.maxBins == null ? DEFAULT_BINS : Number(config.maxBins);
+        const format = resolveFormat(config.format, ['object', 'flat', 'series', 'document']);
         const decimals = config.decimals === '' || config.decimals == null ? null : Number(config.decimals);
         const bands = Array.isArray(config.bands) ? config.bands : [];
         const bandsError = validateBands(bands);
@@ -52,7 +53,9 @@ module.exports = function (RED) {
                         return o;
                     });
                 }
-                if (includeSpectrum) {
+                if (includeSpectrum && format === 'document') {
+                    result.spectrum = spectrumBins(spec, maxFrequency, maxBins, r);
+                } else if (includeSpectrum) {
                     const end = spectrumEnd(spec, maxFrequency);
                     result.frequencies = spec.frequencies.slice(0, end).map(r);
                     result.amplitudes = spec.amplitudes.slice(0, end).map(r);
@@ -62,6 +65,9 @@ module.exports = function (RED) {
                 } else if (format === 'flat') {
                     RED.util.setMessageProperty(msg, output, flatSpectrum(result), true);
                     setTags(msg);
+                } else if (format === 'document') {
+                    const source = { ts: documentTime(msg), topic: msg.topic, sampleRate: sr, unit: msg.unit };
+                    RED.util.setMessageProperty(msg, output, toDocument('fft', result, source), true);
                 } else {
                     RED.util.setMessageProperty(msg, output, result, true);
                 }

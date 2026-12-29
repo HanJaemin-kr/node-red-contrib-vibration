@@ -180,10 +180,20 @@ vibrationMaxSamples: 2097152,
 
 - **Flat numbers**: `msg.payload` を数値だけのフラットなオブジェクトとして書き出します。例えば `rms`、`peak1_freq`、`peak1_amp`、`x1`、`BPFO_ratio`、そして `diagnose` では `level_outer_race` のような `level_<fault>`(0: なし、1: medium、2: high)と `worstLevel` です。`msg.tags` には `msg.topic`(文字列、数値、真偽値)から `topic` が入り、フローで先に設定されたタグは保持されます。[node-red-contrib-influxdb](https://flows.nodered.org/node/node-red-contrib-influxdb) で使う場合は、change ノードで結合し(`msg.payload` = JSONata `[payload, tags]`)、influxdb out ノードに接続してください。
 - **Series**(`fft` と `envelope`): `[{ x: frequency, y: amplitude }]` を書き出します。「Up to」周波数で制限され、Dashboard 2 のチャート用です。
+- **Document**(`features`、`fft`、`envelope`、`diagnose`): MongoDB 用のドキュメント 1 件 `{ ts, topic, meta, <ノード>: 結果 }` を書き出します。フィールドのパスは `diagnose.bearing.BPFO.ratio` のようになります。`ts` は `msg.timestamp`(ミリ秒、Date または日付文字列)から作る Date で、なければ到着時刻です。`meta` には `topic`、`node`、`sampleRate`、`unit`、パッケージの `version` が入り、`fft` と `envelope` の単位は `msg.unit` から取ります。「Include full spectrum」を有効にすると、`fft` と `envelope` は `spectrum: [{ frequency, amplitude }]` を最大 500 ビン(変更可能)で追加します。ビンがそれより多い場合は、隣り合うビンのグループごとに最大のビンを残すので、高いピークは正確な周波数のまま残ります。
 
 動作するフローは、サンプルの **store-and-chart** を読み込んでください。
 
 InfluxDB 2 と Grafana については [grafana/](grafana/README.md) を参照してください。サンプルフロー(**influxdb-grafana**)と、速度 RMS とその傾向、軸受指標、欠陥レベルを表示する読み込み可能なダッシュボードがあります。
+
+MongoDB では、時系列コレクションと機械ごとの検索用インデックスを `mongosh` で一度だけ作成してください。
+
+```js
+db.createCollection('vibration', { timeseries: { timeField: 'ts', metaField: 'meta', granularity: 'seconds' } })
+db.vibration.createIndex({ 'meta.topic': 1, 'meta.node': 1, ts: -1 })
+```
+
+次に、操作を `insertOne` にした mongodb4 ノード([node-red-contrib-mongodb4](https://flows.nodered.org/node/node-red-contrib-mongodb4))に接続します。サンプルの **mongodb** を読み込んで始められます。MongoDB は時系列のドキュメントを `meta` ごとにまとめるため、`topic` は `meta` にも入ります。
 
 ## 例
 
@@ -194,6 +204,7 @@ InfluxDB 2 と Grafana については [grafana/](grafana/README.md) を参照�
   diagnose と envelope を通すフローです。
 - **influxdb-grafana**: ポンプを模擬し、特徴量、傾向、診断結果を InfluxDB に書き込んで、`grafana/` の Grafana ダッシュボードに表示するフローです。
 - **store-and-chart**: features を flat 出力(InfluxDB 用)、fft を series 出力(チャート用)で実行するフローです。
+- **mongodb**: features、fft、diagnose を document 出力で実行し、MongoDB ノードの `insertOne` に渡すドキュメントを作るフローです。
 - **trend**: ゆっくり上昇する値を 2 つのトピックで trend ノードに送り、debug ノードでトピックごとの value、ewma、slopePerHour、count を表示するフローです。
 
 ## コードから直接使う

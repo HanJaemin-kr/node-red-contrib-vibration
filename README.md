@@ -192,11 +192,27 @@ features, fft, envelope, diagnose and trend have a **Format** option (default: o
   node (`msg.payload` = JSONata `[payload, tags]`) and connect it to an influxdb out node.
 - **Series** (fft and envelope) writes `[{ x: frequency, y: amplitude }]`, limited by the "Up to" frequency,
   for a Dashboard 2 chart.
+- **Document** (features, fft, envelope and diagnose) writes one document for MongoDB, `{ ts, topic, meta, <node>: result }`, so a
+  field has a path such as `diagnose.bearing.BPFO.ratio`. `ts` is a Date from `msg.timestamp` (milliseconds, a Date or a date
+  string), otherwise the arrival time. `meta` holds `topic`, `node`, `sampleRate`, `unit` and the package `version`; fft and envelope
+  take the unit from `msg.unit`. With "Include full spectrum", fft and envelope add `spectrum: [{ frequency, amplitude }]` with at most
+  500 bins (adjustable). Above that, each entry is the largest of a group of neighbouring bins, so the highest peaks stay, at their exact frequency.
 
 Import **store-and-chart** from the examples for a working flow.
 
 For InfluxDB 2 and Grafana, see [grafana/](grafana/README.md): an example flow (**influxdb-grafana**) and an
 importable dashboard with velocity RMS and its trend, bearing indicators and fault levels.
+
+For MongoDB, create a time series collection and an index for queries by machine once, in `mongosh`:
+
+```js
+db.createCollection('vibration', { timeseries: { timeField: 'ts', metaField: 'meta', granularity: 'seconds' } })
+db.vibration.createIndex({ 'meta.topic': 1, 'meta.node': 1, ts: -1 })
+```
+
+Then connect the node to a mongodb4 node ([node-red-contrib-mongodb4](https://flows.nodered.org/node/node-red-contrib-mongodb4)) with the
+operation `insertOne`. Import **mongodb** from the examples for a flow to start from. `topic` is in `meta` too because MongoDB groups
+the documents of a time series by `meta`.
 
 ## Example
 
@@ -205,6 +221,7 @@ Import **Menu → Import → Examples → node-red-contrib-vibration**:
 - **vibration-monitoring** simulates an accelerometer on a pump and runs it through features, fft and zone.
 - **influxdb-grafana** simulates a pump and writes features, trend and diagnosis to InfluxDB for the Grafana dashboard in [grafana/](grafana/README.md).
 - **store-and-chart** runs features with flat output (for InfluxDB) and fft with series output (for a chart).
+- **mongodb** runs features, fft and diagnose with document output and gives one document each for `insertOne` of a MongoDB node.
 - **bearing-diagnosis** simulates a pump with a 6205 bearing, alternating healthy and outer-race
   defect messages, and runs it through diagnose and envelope.
 - **trend** sends two topics with slowly rising values through the trend node to a debug node, showing value, ewma, slopePerHour and count per topic.

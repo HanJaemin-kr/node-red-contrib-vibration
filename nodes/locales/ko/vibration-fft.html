@@ -22,6 +22,8 @@
         <dd><i>Flat numbers</i> 형식에서는 <code>sampleRate, nfft, resolution, peak1_freq, peak1_amp, peak2_freq, …</code>가 평탄한 숫자 객체로 출력됩니다. <code>msg.tags</code>에는 <code>msg.topic</code>(string, number 또는 boolean)에서 가져온 <code>topic</code>이 설정되고 이전 태그는 유지됩니다. node-red-contrib-influxdb에 전달할 때는 change 노드로 <code>[payload, tags]</code> 형태로 묶어 사용하세요.</dd>
         <dt>payload <span class="property-type">[{x, y}]</span></dt>
         <dd><i>Series</i> 형식에서는 "Up to" 주파수까지 빈(bin)마다 <code>x</code>(주파수, Hz)와 <code>y</code>(진폭) 점을 출력합니다. Dashboard 2 차트에 바로 연결할 수 있습니다.</dd>
+        <dt>payload <span class="property-type">object</span></dt>
+        <dd><i>Document</i> 형식에서는 MongoDB용 문서 하나 <code>{ ts, topic, meta, fft }</code>를 출력하며, 위의 필드는 <code>fft</code> 아래에 들어갑니다. <code>ts</code>는 <code>msg.timestamp</code>(밀리초, Date 또는 날짜 문자열)에서 만든 Date이며, 없으면 도착 시각입니다. <code>meta</code>에는 <code>topic</code>, <code>node</code>, <code>sampleRate</code>, 설정된 경우 <code>msg.unit</code>의 <code>unit</code>, 패키지 <code>version</code>이 들어갑니다. 전체 스펙트럼은 <code>spectrum[{frequency, amplitude}]</code>로 출력되며 빈(bin) 수는 설정한 값(1~10000, 기본 500)을 넘지 않습니다. 빈이 더 많으면 이웃한 빈 묶음마다 가장 큰 빈을 원래 주파수와 함께 남깁니다. 연산을 <code>insertOne</code>으로 설정한 mongodb4 노드(node-red-contrib-mongodb4)에 바로 연결하세요.</dd>
     </dl>
     <h3>상세 정보</h3>
     <p>1,048,576샘플을 초과하는 입력은 거부됩니다. 상한을 늘리려면 settings.js에서 <code>vibrationMaxSamples</code>를 설정하세요.</p>

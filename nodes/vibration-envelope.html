@@ -13,6 +13,7 @@
             peaks: { value: 5, validate: function (v) { return Number.isInteger(Number(v)) && Number(v) >= 0; } },
             includeSpectrum: { value: false },
             maxFrequency: { value: '', validate: function (v) { return v === '' || Number(v) > 0; } },
+            maxBins: { value: 500, validate: function (v) { return v === undefined || v === '' || (Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 10000); } },
             format: { value: 'object' },
             decimals: { value: '', validate: function (v) { return v === '' || (Number.isInteger(Number(v)) && Number(v) >= 0); } }
         },
@@ -24,7 +25,12 @@
         oneditprepare: function () {
             $('#node-input-property').typedInput({ types: ['msg'] });
             $('#node-input-output').typedInput({ types: ['msg'] });
-            function toggle() { $('.vibration-spectrum-row').toggle($('#node-input-includeSpectrum').is(':checked') || $('#node-input-format').val() === 'series'); }
+            function toggle() {
+                const included = $('#node-input-includeSpectrum').is(':checked');
+                const format = $('#node-input-format').val();
+                $('.vibration-spectrum-row').toggle(included || format === 'series');
+                $('.vibration-bins-row').toggle(included && format === 'document');
+            }
             $('#node-input-includeSpectrum').on('change', toggle);
             $('#node-input-format').on('change', toggle);
             toggle();
@@ -76,12 +82,17 @@
         <label for="node-input-maxFrequency">Up to</label>
         <input type="text" id="node-input-maxFrequency" placeholder="Nyquist" style="width:120px;"> Hz
     </div>
+    <div class="form-row vibration-bins-row">
+        <label for="node-input-maxBins">At most</label>
+        <input type="text" id="node-input-maxBins" placeholder="500" style="width:120px;"> bins
+    </div>
     <div class="form-row">
         <label for="node-input-format">Format</label>
         <select id="node-input-format" style="width:240px;">
             <option value="object">Object (default)</option>
             <option value="flat">Flat numbers (InfluxDB)</option>
             <option value="series">Series [{x, y}] (Dashboard 2)</option>
+            <option value="document">Document (MongoDB)</option>
         </select>
     </div>
     <div class="form-row">
@@ -113,6 +124,8 @@
         <dd>With <i>Flat numbers</i>: a flat object of numbers, <code>sampleRate, nfft, resolution, bandLow, bandHigh, peak1_freq, peak1_amp, …</code>. <code>msg.tags</code> gets <code>topic</code> from <code>msg.topic</code> (string, number or boolean) and keeps tags set earlier in the flow. Combine them with a change node (<code>[payload, tags]</code>) for node-red-contrib-influxdb.</dd>
         <dt>payload <span class="property-type">[{x, y}]</span></dt>
         <dd>With <i>Series</i>: one point per bin, <code>x</code> frequency in Hz and <code>y</code> amplitude, up to the "Up to" frequency. Feed it to a Dashboard 2 chart.</dd>
+        <dt>payload <span class="property-type">object</span></dt>
+        <dd>With <i>Document</i>: one document for MongoDB, <code>{ ts, topic, meta, envelope }</code>, with the fields above under <code>envelope</code>. <code>ts</code> is a Date from <code>msg.timestamp</code> (milliseconds, a Date or a date string), otherwise the arrival time. <code>meta</code> holds <code>topic</code>, <code>node</code>, <code>sampleRate</code>, <code>unit</code> from <code>msg.unit</code> if it is set, and the package <code>version</code>. The full spectrum is then <code>spectrum[{frequency, amplitude}]</code> with at most the set number of bins (1 to 10000, default 500). Above that, each entry is the largest of a group of neighbouring bins, at its own frequency. Connect it to a mongodb4 node (node-red-contrib-mongodb4) with the operation <code>insertOne</code>.</dd>
     </dl>
     <h3>Details</h3>
     <p>Inputs longer than 1,048,576 samples are rejected; raise the limit with <code>vibrationMaxSamples</code> in settings.js.</p>

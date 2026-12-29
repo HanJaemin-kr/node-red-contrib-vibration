@@ -190,11 +190,26 @@ features, fft, envelope, diagnose, trend 노드에는 **Format** 옵션이 있�
   태그는 유지됩니다. [node-red-contrib-influxdb](https://flows.nodered.org/node/node-red-contrib-influxdb)에는
   change 노드로 `msg.payload`를 JSONata `[payload, tags]`로 만들어 influxdb out 노드에 연결합니다.
 - **Series**(fft, envelope): `[{ x: 주파수, y: 진폭 }]`을 "Up to" 주파수까지 내보냅니다. Dashboard 2 차트용입니다.
+- **Document**(features, fft, envelope, diagnose): MongoDB용 문서 하나 `{ ts, topic, meta, <노드>: 결과 }`를 내보냅니다. 필드 경로는
+  `diagnose.bearing.BPFO.ratio`와 같습니다. `ts`는 `msg.timestamp`(밀리초, Date 또는 날짜 문자열)에서 만든 Date이며, 없으면 도착
+  시각입니다. `meta`에는 `topic`, `node`, `sampleRate`, `unit`, 패키지 `version`이 들어가고, fft와 envelope의 단위는 `msg.unit`에서
+  가져옵니다. "Include full spectrum"을 켜면 fft와 envelope는 `spectrum: [{ frequency, amplitude }]`를 최대 500개(조절 가능) 빈으로
+  추가합니다. 빈이 더 많으면 이웃한 빈 묶음마다 가장 큰 빈을 남기므로 높은 피크는 정확한 주파수로 남습니다.
 
 예제의 **store-and-chart**를 가져오면 동작하는 플로우를 볼 수 있습니다.
 
 InfluxDB 2와 Grafana는 [grafana/](grafana/README.md)를 참고하세요. 예제 플로우(**influxdb-grafana**)와 속도 RMS와 그 추세, 베어링 지표,
 고장 레벨 패널이 있는 가져오기용 대시보드가 들어 있습니다.
+
+MongoDB는 `mongosh`에서 시계열 컬렉션과 설비별 조회용 인덱스를 한 번 만들어 두세요.
+
+```js
+db.createCollection('vibration', { timeseries: { timeField: 'ts', metaField: 'meta', granularity: 'seconds' } })
+db.vibration.createIndex({ 'meta.topic': 1, 'meta.node': 1, ts: -1 })
+```
+
+그런 다음 노드를 연산이 `insertOne`인 mongodb4 노드([node-red-contrib-mongodb4](https://flows.nodered.org/node/node-red-contrib-mongodb4))에
+연결합니다. 예제의 **mongodb**를 가져와 시작할 수 있습니다. MongoDB는 시계열 문서를 `meta`별로 묶기 때문에 `topic`은 `meta`에도 들어갑니다.
 
 ## 예제
 
@@ -204,6 +219,7 @@ InfluxDB 2와 Grafana는 [grafana/](grafana/README.md)를 참고하세요. 예�
 - **influxdb-grafana**: 펌프를 모사해 features, trend, diagnosis 결과를 InfluxDB에 저장하는 플로우입니다.
   [grafana/](grafana/README.md)의 Grafana 대시보드와 함께 씁니다.
 - **store-and-chart**: features는 flat 출력(InfluxDB용), fft는 series 출력(차트용)으로 내보내는 플로우입니다.
+- **mongodb**: features, fft, diagnose를 document 출력으로 내보내고, MongoDB 노드의 `insertOne`에 넣을 문서를 만드는 플로우입니다.
 - **bearing-diagnosis**: 6205 베어링이 달린 펌프를 모사해 정상과 외륜 결함 메시지를 번갈아 보내고,
   diagnose와 envelope를 거치는 플로우입니다.
 - **trend**: 두 토픽에 천천히 오르는 값을 trend 노드로 보내고, 토픽별 value, ewma, slopePerHour, count를

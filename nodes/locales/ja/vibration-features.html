@@ -15,6 +15,8 @@
             <code>velocityBand</code>（実際に使用された帯域）、帯域がナイキスト周波数で制限された場合は <code>warnings</code>（string[]）も含まれます。</dd>
         <dt>payload <span class="property-type">object</span> · tags</dt>
         <dd><i>Flat numbers</i> 形式では <code>count, mean, rms, …</code> をフラットな数値オブジェクトとして出力し、速度計算が有効な場合は <code>velocityRms</code>、<code>velocityBandLow</code>、<code>velocityBandHigh</code> を含みます。<code>msg.tags</code> には <code>msg.topic</code>（string、number または boolean）から <code>topic</code> が設定され、上流で設定されたタグも保持されます。node-red-contrib-influxdb に渡す場合は change ノードで <code>[payload, tags]</code> にまとめてください。</dd>
+        <dt>payload <span class="property-type">object</span></dt>
+        <dd><i>Document</i> 形式では MongoDB 用のドキュメント 1 件 <code>{ ts, topic, meta, features }</code> を出力し、上記のフィールドは <code>features</code> の下に入ります。<code>ts</code> は <code>msg.timestamp</code>（ミリ秒、Date または日付文字列）から作る Date で、なければ到着時刻です。<code>meta</code> には <code>topic</code>、<code>node</code>、<code>sampleRate</code>、<code>unit</code>（速度計算が有効な場合は加速度の単位、それ以外は設定されていれば <code>msg.sampleRate</code> と <code>msg.unit</code>）、パッケージの <code>version</code> が入ります。操作を <code>insertOne</code> にした mongodb4 ノード（node-red-contrib-mongodb4）にそのまま接続してください。</dd>
     </dl>
     <h3>詳細</h3>
     <p>1,048,576 サンプルを超える入力は拒否されます。上限を上げるには settings.js で <code>vibrationMaxSamples</code> を設定してください。</p>

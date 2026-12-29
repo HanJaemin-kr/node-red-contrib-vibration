@@ -3,7 +3,7 @@
 const { analyze, analyzeAxes } = require('../lib/diagnose');
 const { faultOrders } = require('../lib/bearing');
 const { DEFAULT_BAND } = require('../lib/envelope');
-const { flatDiagnosis, setTags, resolveFormat } = require('../lib/format');
+const { flatDiagnosis, setTags, documentTime, toDocument, resolveFormat } = require('../lib/format');
 const { resolveMaxSamples, toSamples, toAxes, resolveSampleRate, num, round, roundDeep, rememberTopic } = require('../lib/input');
 
 /** Bearing object from node settings, or null when mode is 'none'. */
@@ -42,7 +42,7 @@ module.exports = function (RED) {
         const maxLength = resolveMaxSamples(RED.settings && RED.settings.vibrationMaxSamples);
         const property = config.property || 'payload';
         const output = config.output || 'payload';
-        const format = resolveFormat(config.format, ['object', 'flat']);
+        const format = resolveFormat(config.format, ['object', 'flat', 'document']);
         const decimals = num(config.decimals, null);
         const onlyOnChange = config.onlyOnChange === true;
         const lastFindings = new Map();
@@ -71,6 +71,8 @@ module.exports = function (RED) {
                 const axes = toAxes(input, { maxLength });
                 const samples = axes || toSamples(input, { maxLength });
                 const sr = resolveSampleRate(msg, config.sampleRate);
+                // Before the findings are remembered: a bad time must not use up a change.
+                const ts = format === 'document' ? documentTime(msg) : null;
                 const runOpts = Object.assign({}, opts, {
                     rpm: msg.rpm,
                     band: Array.isArray(msg.band) || msg.band === 'auto' ? msg.band : opts.band,
@@ -88,6 +90,9 @@ module.exports = function (RED) {
                 if (format === 'flat') {
                     RED.util.setMessageProperty(msg, output, flatDiagnosis(result), true);
                     setTags(msg);
+                } else if (format === 'document') {
+                    const source = { ts, topic: msg.topic, sampleRate: sr, unit: opts.unit };
+                    RED.util.setMessageProperty(msg, output, toDocument('diagnose', result, source), true);
                 } else {
                     RED.util.setMessageProperty(msg, output, result, true);
                 }

@@ -1,0 +1,153 @@
+[
+    {
+        "id": "c4d2a30000000000",
+        "type": "tab",
+        "label": "MongoDB documents",
+        "disabled": false,
+        "info": "One document per result, ready for insertOne of a MongoDB node. Connect the nodes to a mongodb4 node (node-red-contrib-mongodb4) with the operation insertOne. The README shows how to create the time series collection."
+    },
+    {
+        "id": "c4d2a30000000001",
+        "type": "inject",
+        "z": "c4d2a30000000000",
+        "name": "every 5 s",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "5",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "1",
+        "topic": "pump-1",
+        "wires": [
+            [
+                "c4d2a30000000002"
+            ]
+        ],
+        "x": 120,
+        "y": 160
+    },
+    {
+        "id": "c4d2a30000000002",
+        "type": "function",
+        "z": "c4d2a30000000000",
+        "name": "simulate accelerometer (g)",
+        "func": "// 1 s of a pump at 1500 rpm: 25 Hz with noise, 8192 samples/s\nconst fs = 8192, n = 8192, x = new Array(n);\nfor (let k = 0; k < n; k++) {\n    x[k] = 0.1 * Math.sin(2 * Math.PI * 25 * k / fs) + 0.05 * (Math.random() - 0.5);\n}\nmsg.payload = x;\nmsg.sampleRate = fs;\nmsg.unit = 'g';\nmsg.timestamp = Date.now(); // the same time in all documents of this measurement\nreturn msg;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "wires": [
+            [
+                "c4d2a30000000003",
+                "c4d2a30000000004",
+                "c4d2a30000000005"
+            ]
+        ],
+        "x": 340,
+        "y": 160
+    },
+    {
+        "id": "c4d2a30000000003",
+        "type": "vibration-features",
+        "z": "c4d2a30000000000",
+        "name": "",
+        "property": "payload",
+        "output": "payload",
+        "removeDc": true,
+        "velocity": true,
+        "sampleRate": "",
+        "accelUnit": "g",
+        "fmin": 10,
+        "fmax": 1000,
+        "format": "document",
+        "decimals": 4,
+        "wires": [
+            [
+                "c4d2a30000000007"
+            ]
+        ],
+        "x": 610,
+        "y": 100
+    },
+    {
+        "id": "c4d2a30000000004",
+        "type": "vibration-fft",
+        "z": "c4d2a30000000000",
+        "name": "",
+        "property": "payload",
+        "output": "payload",
+        "sampleRate": "",
+        "window": "hann",
+        "peaks": 5,
+        "includeSpectrum": true,
+        "maxFrequency": 1000,
+        "maxBins": 200,
+        "format": "document",
+        "decimals": 4,
+        "wires": [
+            [
+                "c4d2a30000000007"
+            ]
+        ],
+        "x": 600,
+        "y": 160
+    },
+    {
+        "id": "c4d2a30000000005",
+        "type": "vibration-diagnose",
+        "z": "c4d2a30000000000",
+        "name": "",
+        "property": "payload",
+        "output": "payload",
+        "sampleRate": "",
+        "accelUnit": "g",
+        "nominalRpm": 1500,
+        "tolerance": "10",
+        "bearingMode": "geometry",
+        "balls": "9",
+        "ballDiameter": "7.94",
+        "pitchDiameter": "39.04",
+        "contactAngle": "0",
+        "bpfo": "",
+        "bpfi": "",
+        "bsf": "",
+        "ftf": "",
+        "bandLow": "2000",
+        "bandHigh": "4000",
+        "findings": true,
+        "threshold": "3",
+        "shaftMin": "2.8",
+        "decimals": 4,
+        "wires": [
+            [
+                "c4d2a30000000007"
+            ]
+        ],
+        "x": 610,
+        "y": 220,
+        "format": "document"
+    },
+    {
+        "id": "c4d2a30000000007",
+        "type": "debug",
+        "z": "c4d2a30000000000",
+        "name": "to mongodb4 (insertOne)",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 890,
+        "y": 160,
+        "wires": []
+    }
+]

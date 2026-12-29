@@ -2,7 +2,7 @@
 
 const { peaks } = require('../lib/fft');
 const { envelopeSpectrum, resolveBand, DEFAULT_BAND } = require('../lib/envelope');
-const { flatSpectrum, setTags, spectrumEnd, spectrumSeries, resolveFormat } = require('../lib/format');
+const { DEFAULT_BINS, flatSpectrum, setTags, spectrumEnd, spectrumSeries, spectrumBins, documentTime, toDocument, resolveFormat } = require('../lib/format');
 const { resolveMaxSamples, toSamples, resolveSampleRate, num, round } = require('../lib/input');
 
 module.exports = function (RED) {
@@ -16,7 +16,8 @@ module.exports = function (RED) {
         const peakCount = num(config.peaks, 5);
         const includeSpectrum = config.includeSpectrum === true;
         const maxFrequency = num(config.maxFrequency, null);
-        const format = resolveFormat(config.format, ['object', 'flat', 'series']);
+        const maxBins = num(config.maxBins, DEFAULT_BINS);
+        const format = resolveFormat(config.format, ['object', 'flat', 'series', 'document']);
         const decimals = num(config.decimals, null);
         const band = [num(config.bandLow, DEFAULT_BAND[0]), num(config.bandHigh, DEFAULT_BAND[1])];
 
@@ -43,7 +44,9 @@ module.exports = function (RED) {
                     band: spec.band,
                     peaks: peaks(spec, peakCount).map(p => ({ frequency: r(p.frequency), amplitude: r(p.amplitude) }))
                 };
-                if (includeSpectrum) {
+                if (includeSpectrum && format === 'document') {
+                    result.spectrum = spectrumBins(spec, maxFrequency, maxBins, r);
+                } else if (includeSpectrum) {
                     const end = spectrumEnd(spec, maxFrequency);
                     result.frequencies = spec.frequencies.slice(0, end).map(r);
                     result.amplitudes = spec.amplitudes.slice(0, end).map(r);
@@ -54,6 +57,9 @@ module.exports = function (RED) {
                 } else if (format === 'flat') {
                     RED.util.setMessageProperty(msg, output, flatSpectrum(result), true);
                     setTags(msg);
+                } else if (format === 'document') {
+                    const source = { ts: documentTime(msg), topic: msg.topic, sampleRate: sr, unit: msg.unit };
+                    RED.util.setMessageProperty(msg, output, toDocument('envelope', result, source), true);
                 } else {
                     RED.util.setMessageProperty(msg, output, result, true);
                 }

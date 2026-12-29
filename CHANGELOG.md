@@ -23,6 +23,10 @@ All notable changes to this project are documented here. The format follows
   `'hann'` can improve velocity RMS estimates when the record covers about 10 or more cycles of the lowest frequency
   of interest and the tones are well inside the band. The default stays `'rectangular'`.
 
+- `vibration-features`, `vibration-fft`, `vibration-envelope` and `vibration-diagnose`: **Document (MongoDB)** format, one document
+  `{ ts, topic, meta, <node>: result }` per result for `insertOne`, also into a time series collection. fft and envelope can add
+  the spectrum with a limited number of bins. Example flow `mongodb`; the README has the collection and index setup.
+
 ### Fixed
 
 - `vibration-diagnose`: a shaft speed estimated from a record under about 45 revolutions now adds a warning. Such a record is

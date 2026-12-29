@@ -35,6 +35,8 @@
         </dd>
         <dt>payload <span class="property-type">object</span> · tags</dt>
         <dd><i>Flat numbers</i> 형식에서는 <code>speedHz, speedRpm, x1, x2, x3, x2_x1, bandLow, bandHigh, envPeak1_freq, envPeak1_order, envPeak1_amp, …, BPFO_ratio, BPFO_amp, BPFO_harmonics, …, level_outer_race, …, findingCount, worstLevel</code>이 평탄한 숫자 객체로 출력됩니다. 수준은 0(없음), 1(보통), 2(높음)입니다. 축이 여러 개이면 축별 필드는 <code>x_BPFO_ratio</code>처럼 축 이름으로 시작하고, 축 이름이 없는 수준 필드와 <code>findingCount</code>, <code>worstLevel</code>은 해당 메시지에 들어 있는 모든 축에 대한 값입니다. <code>worstLevel</code>이 0이어도 빠진 축이 정상이라는 뜻은 아닙니다. <code>msg.tags</code>에는 <code>msg.topic</code>(string, number 또는 boolean)에서 가져온 <code>topic</code>이 설정되고 이전 태그는 유지됩니다. node-red-contrib-influxdb에는 change 노드로 <code>[payload, tags]</code>를 묶어 전달하세요.</dd>
+        <dt>payload <span class="property-type">object</span></dt>
+        <dd><i>Document</i> 형식에서는 MongoDB용 문서 하나 <code>{ ts, topic, meta, diagnose }</code>를 출력하며, 위의 필드는 <code>diagnose.bearing.BPFO.ratio</code>처럼 <code>diagnose</code> 아래에 들어갑니다. <code>ts</code>는 <code>msg.timestamp</code>(밀리초, Date 또는 날짜 문자열)에서 만든 Date이며, 없으면 도착 시각입니다. <code>meta</code>에는 <code>topic</code>, <code>node</code>, <code>sampleRate</code>, 입력 <code>unit</code>, 패키지 <code>version</code>이 들어갑니다. 연산을 <code>insertOne</code>으로 설정한 mongodb4 노드(node-red-contrib-mongodb4)에 바로 연결하세요.</dd>
     </dl>
     <p><strong>Only send when findings change</strong> 옵션을 켜면 매 메시지마다 노드 상태를 갱신하되 <code>changed</code>가 true일 때만 메시지를 출력합니다. 최근 1000개 topic을 기억하며, 그 밖으로 밀려난 topic은 다시 변경된 것으로 취급됩니다.</p>
     <h3>입력 단위</h3>

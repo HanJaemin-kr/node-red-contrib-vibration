@@ -22,6 +22,8 @@
         <dd><i>Flat numbers</i> 形式では <code>sampleRate, nfft, resolution, peak1_freq, peak1_amp, peak2_freq, …</code> をフラットな数値オブジェクトとして出力します。<code>msg.tags</code> には <code>msg.topic</code>（string、number または boolean）から <code>topic</code> が設定され、上流のタグも保持されます。node-red-contrib-influxdb には change ノードで <code>[payload, tags]</code> にまとめて渡してください。</dd>
         <dt>payload <span class="property-type">[{x, y}]</span></dt>
         <dd><i>Series</i> 形式では "Up to" 周波数までの各ビンについて <code>x</code>（周波数 Hz）と <code>y</code>（振幅）の点配列を出力します。Dashboard 2 チャートにそのまま接続できます。</dd>
+        <dt>payload <span class="property-type">object</span></dt>
+        <dd><i>Document</i> 形式では MongoDB 用のドキュメント 1 件 <code>{ ts, topic, meta, fft }</code> を出力し、上記のフィールドは <code>fft</code> の下に入ります。<code>ts</code> は <code>msg.timestamp</code>（ミリ秒、Date または日付文字列）から作る Date で、なければ到着時刻です。<code>meta</code> には <code>topic</code>、<code>node</code>、<code>sampleRate</code>、設定されていれば <code>msg.unit</code> の <code>unit</code>、パッケージの <code>version</code> が入ります。全スペクトルは <code>spectrum[{frequency, amplitude}]</code> となり、ビン数は設定値（1〜10000、デフォルト 500）以下です。ビンがそれより多い場合は、隣り合うビンのグループごとに最大のビンを元の周波数のまま残します。操作を <code>insertOne</code> にした mongodb4 ノード（node-red-contrib-mongodb4）にそのまま接続してください。</dd>
     </dl>
     <h3>詳細</h3>
     <p>1,048,576 サンプルを超える入力は拒否されます。上限を上げるには settings.js で <code>vibrationMaxSamples</code> を設定してください。</p>

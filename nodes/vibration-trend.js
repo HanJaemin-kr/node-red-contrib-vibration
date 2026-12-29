@@ -1,7 +1,7 @@
 'use strict';
 
-const { Trend, toTimeMs, MAX_POINTS } = require('../lib/trend');
-const { num, round } = require('../lib/input');
+const { Trend, MAX_POINTS } = require('../lib/trend');
+const { resolveTimeMs, num, round } = require('../lib/input');
 const { flatTrend, setTags, resolveFormat } = require('../lib/format');
 
 const CONTEXT_KEY = 'trend';
@@ -76,8 +76,7 @@ module.exports = function (RED) {
 
                 const raw = RED.util.getMessageProperty(msg, property);
                 const value = typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : raw;
-                const time = msg.timestamp == null ? Date.now() : toTimeMs(msg.timestamp);
-                if (time === null) { throw new TypeError('msg.timestamp is not a time (a number of milliseconds, a Date or a date string)'); }
+                const time = resolveTimeMs(msg);
 
                 let trend = trends.get(key);
                 if (!trend) {

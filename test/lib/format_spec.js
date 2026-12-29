@@ -1,7 +1,7 @@
 'use strict';
 
 require('should');
-const { flatFeatures, flatSpectrum, flatDiagnosis, tagsFromTopic, setTags, levelField, spectrumEnd, spectrumSeries, resolveFormat } = require('../../lib/format');
+const { flatFeatures, flatSpectrum, flatDiagnosis, tagsFromTopic, setTags, levelField, spectrumEnd, spectrumSeries, spectrumBins, documentTime, toDocument, resolveFormat } = require('../../lib/format');
 const { features } = require('../../lib/stats');
 const { spectrum, peaks } = require('../../lib/fft');
 const { analyze, analyzeAxes } = require('../../lib/diagnose');
@@ -139,6 +139,51 @@ describe('lib/format', function () {
         const top = series.reduce((a, b) => (b.y > a.y ? b : a));
         top.x.should.be.approximately(100, 1);
         spectrumSeries(spec, null, v => v).length.should.equal(spec.frequencies.length);
+    });
+
+    it('spectrumBins keeps the largest bin of each group at its own frequency', function () {
+        const spec = spectrum(sig.add(sig.tone(N, FS, 100, 1), sig.tone(N, FS, 3001, 0.5)), FS, { window: 'hann' });
+        const end = spectrumEnd(spec, 4000);
+        for (const maxBins of [1, 7, 100, 500, end - 1, end, 10000]) {
+            const bins = spectrumBins(spec, 4000, maxBins, v => v);
+            bins.length.should.equal(Math.min(maxBins, end));
+            const at = bins.map(b => spec.frequencies.indexOf(b.frequency));
+            at.every((i, k) => i >= 0 && i < end && spec.amplitudes[i] === bins[k].amplitude && (k === 0 || i > at[k - 1])).should.be.true();
+            Math.max(...bins.map(b => b.amplitude)).should.equal(Math.max(...spec.amplitudes.slice(0, end)));
+        }
+        const bins = spectrumBins(spec, 4000, 100, v => v);
+        bins.some(b => b.frequency === 100 && Math.abs(b.amplitude - 1) < 0.01).should.be.true();
+        bins.some(b => b.frequency === 3001 && Math.abs(b.amplitude - 0.5) < 0.01).should.be.true();
+    });
+
+    it('spectrumBins rounds, and refuses a limit that is not from 1 to 10000', function () {
+        const spec = { frequencies: [0, 1.26, 2.52], amplitudes: [0.04, 0.26, 0.11] };
+        spectrumBins(spec, null, 2, v => Math.round(v * 10) / 10).should.eql([{ frequency: 0, amplitude: 0 }, { frequency: 1.3, amplitude: 0.3 }]);
+        for (const bad of [0, -1, 1.5, NaN, 10001, '5']) { (() => spectrumBins(spec, null, bad, v => v)).should.throw(RangeError); }
+    });
+
+    it('documentTime reads msg.timestamp, else the time of arrival', function () {
+        const t = Date.UTC(2026, 0, 2, 3, 4, 5);
+        for (const timestamp of [t, new Date(t), '2026-01-02T03:04:05Z']) {
+            const ts = documentTime({ timestamp });
+            ts.should.be.a.Date();
+            ts.getTime().should.equal(t);
+        }
+        const before = Date.now();
+        documentTime({}).getTime().should.be.within(before, Date.now());
+        (() => documentTime({ timestamp: 'yesterday' })).should.throw(/not a time/);
+        (() => documentTime({ timestamp: t * 1e6 })).should.throw(/outside the range/);
+    });
+
+    it('toDocument puts the result under its name, and topic also into meta', function () {
+        const ts = new Date(0), result = { rms: 1 };
+        const version = require('../../package.json').version;
+        toDocument('features', result, { ts, topic: 'pump-1', sampleRate: 8192, unit: 'g' }).should.eql({
+            ts, topic: 'pump-1', meta: { topic: 'pump-1', node: 'vibration-features', sampleRate: 8192, unit: 'g', version }, features: result
+        });
+        for (const topic of [undefined, null, '', { a: 1 }]) {
+            toDocument('fft', result, { ts, topic, sampleRate: undefined, unit: 7 }).should.eql({ ts, meta: { node: 'vibration-fft', version }, fft: result });
+        }
     });
 
     it('resolveFormat falls back to object', function () {
