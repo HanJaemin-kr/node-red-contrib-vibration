@@ -231,11 +231,14 @@ const t = new trend.Trend({ maxPoints: 100, alpha: 0.2 });
 const r = t.push(2.8, Date.now()); // { value, ewma, slopePerHour, count }
 ```
 
-A record rarely holds a whole number of cycles, and the velocity RMS of acceleration or displacement is then a few percent
-off; with displacement near the lower band edge it can be far more. `window: 'hann'` in the options of
-`velocity.velocityRms`, `fft.velocityRmsFromAcceleration` and `fft.bandRms` removes most of this for a steady vibration, once
-the record holds about 10 cycles of the lowest frequency that matters. Keep the default, `'rectangular'`, for shorter records and for a vibration that changes
-within the record: a Hann window counts the middle more than the ends.
+When a record contains a fractional number of cycles, the velocity RMS calculated from acceleration or displacement
+can be off by a few percent. For steady vibration, try `window: 'hann'` with `velocity.velocityRms`,
+`fft.velocityRmsFromAcceleration` or `fft.bandRms`. It works best when the record covers at least about 10 cycles
+of the lowest frequency of interest and the tones are well inside the band. Near either edge, a Hann window can
+spread energy outside the band and lower the reported RMS.
+
+Keep the default (`'rectangular'`) for shorter records or when the vibration changes during the recording.
+A Hann window gives more weight to the middle of the record than to the ends.
 
 ## Try it on real recordings
 

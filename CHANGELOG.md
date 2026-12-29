@@ -19,8 +19,9 @@ All notable changes to this project are documented here. The format follows
   result of each axis and the findings of all, each with its `axis`. The flat format puts the axis before the field, such as
   `x_BPFO_ratio`. `diagnose.analyzeAxes` does the same in code.
 
-- `window` option for `fft.bandRms`, `fft.velocityRmsFromAcceleration` and `velocity.velocityRms`. With `'hann'`, a record that is not a whole
-  number of cycles gives the right velocity RMS from acceleration and displacement too. The default stays `'rectangular'`, so results do not change.
+- Optional `window` for `fft.bandRms`, `fft.velocityRmsFromAcceleration` and `velocity.velocityRms`. For steady vibration,
+  `'hann'` can improve velocity RMS estimates when the record covers about 10 or more cycles of the lowest frequency
+  of interest and the tones are well inside the band. The default stays `'rectangular'`.
 
 ### Fixed
 
