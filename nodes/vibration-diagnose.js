@@ -67,12 +67,12 @@ module.exports = function (RED) {
         node.on('input', function (msg, send, done) {
             if (configError) { done(configError); return; }
             try {
+                // First: without msg.timestamp this is the arrival time, and a bad time must not use up a change.
+                const ts = format === 'document' ? documentTime(msg) : null;
                 const input = RED.util.getMessageProperty(msg, property);
                 const axes = toAxes(input, { maxLength });
                 const samples = axes || toSamples(input, { maxLength });
                 const sr = resolveSampleRate(msg, config.sampleRate);
-                // Before the findings are remembered: a bad time must not use up a change.
-                const ts = format === 'document' ? documentTime(msg) : null;
                 const runOpts = Object.assign({}, opts, {
                     rpm: msg.rpm,
                     band: Array.isArray(msg.band) || msg.band === 'auto' ? msg.band : opts.band,

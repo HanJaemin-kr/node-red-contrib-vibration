@@ -196,6 +196,37 @@ describe('output formats', function () {
         doc.diagnose.changed.should.be.true();
     });
 
+    for (const [name, node] of [['features', featuresNode], ['fft', fftNode], ['envelope', envelopeNode], ['diagnose', diagnoseNode]]) {
+        it(name + ': the time of a document without a timestamp is the arrival, not the end of the calculation', async function () {
+            const realNow = Date.now;
+            let clock = Date.UTC(2026, 0, 2);
+            const arrival = new Date(clock);
+            // The clock moves on while the node works: reading the rate takes a minute.
+            const sampleRate = { valueOf() { clock += 60000; return FS; } };
+            const config = { format: 'document', velocity: true, nominalRpm: 1500, bandLow: 2500, bandHigh: 3500 };
+            Date.now = () => clock;
+            try {
+                const msg = await run(node, 'vibration-' + name, config, { payload: sig.tone(N, FS, 25, 1), sampleRate });
+                msg.payload.ts.should.eql(arrival);
+                clock.should.be.above(arrival.getTime());
+            } finally { Date.now = realNow; }
+        });
+    }
+
+    it('features: a sample rate that is no number is ignored without velocity', async function () {
+        for (const format of ['object', 'flat', 'document']) {
+            const output = new Promise((resolve, reject) => {
+                run(featuresNode, 'vibration-features', { format }, { payload: wave(), sampleRate: { toString: null, valueOf: null } }).then(resolve);
+                setTimeout(() => reject(new Error(format + ': no output')), 1000);
+            });
+            const msg = await output;
+            const result = format === 'document' ? msg.payload.features : msg.payload;
+            result.rms.should.be.approximately(Math.SQRT1_2, 1e-6);
+            if (format === 'document') { msg.payload.meta.should.not.have.property('sampleRate'); }
+            await helper.unload();
+        }
+    });
+
     it('unknown format values fall back to the object output', async function () {
         const msg = await run(featuresNode, 'vibration-features', { format: 'series' }, { payload: wave() });
         msg.payload.should.have.property('rms');

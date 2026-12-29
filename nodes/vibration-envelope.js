@@ -31,6 +31,8 @@ module.exports = function (RED) {
         node.on('input', function (msg, send, done) {
             if (configError) { done(configError); return; }
             try {
+                // Before the calculation: without msg.timestamp this is the arrival time.
+                const ts = format === 'document' ? documentTime(msg) : null;
                 const samples = toSamples(RED.util.getMessageProperty(msg, property), { maxLength });
                 const sr = resolveSampleRate(msg, config.sampleRate);
                 const spec = envelopeSpectrum(samples, sr, { band: Array.isArray(msg.band) || msg.band === 'auto' ? msg.band : band, window: windowName });
@@ -58,7 +60,7 @@ module.exports = function (RED) {
                     RED.util.setMessageProperty(msg, output, flatSpectrum(result), true);
                     setTags(msg);
                 } else if (format === 'document') {
-                    const source = { ts: documentTime(msg), topic: msg.topic, sampleRate: sr, unit: msg.unit };
+                    const source = { ts, topic: msg.topic, sampleRate: sr, unit: msg.unit };
                     RED.util.setMessageProperty(msg, output, toDocument('envelope', result, source), true);
                 } else {
                     RED.util.setMessageProperty(msg, output, result, true);

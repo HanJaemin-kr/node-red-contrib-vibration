@@ -22,10 +22,15 @@ module.exports = function (RED) {
 
         node.on('input', function (msg, send, done) {
             try {
+                // Before the calculation: without msg.timestamp this is the arrival time.
+                const ts = format === 'document' ? documentTime(msg) : null;
                 const samples = toSamples(RED.util.getMessageProperty(msg, property), { maxLength });
                 const result = features(samples, { removeDc });
                 let warnings = [];
-                let sr = Number(msg.sampleRate) > 0 ? Number(msg.sampleRate) : undefined;
+                let sr;
+                if (format === 'document' && ['number', 'string'].includes(typeof msg.sampleRate) && Number(msg.sampleRate) > 0) {
+                    sr = Number(msg.sampleRate);
+                }
                 if (velocity) {
                     sr = resolveSampleRate(msg, config.sampleRate);
                     const { band, warnings: bandWarnings } = resolveVelocityBand(fmin, fmax, sr);
@@ -38,7 +43,7 @@ module.exports = function (RED) {
                 }
                 if (warnings.length) { result.warnings = warnings; }
                 if (format === 'document') {
-                    const source = { ts: documentTime(msg), topic: msg.topic, sampleRate: sr, unit: velocity ? accelUnit : msg.unit };
+                    const source = { ts, topic: msg.topic, sampleRate: sr, unit: velocity ? accelUnit : msg.unit };
                     RED.util.setMessageProperty(msg, output, toDocument('features', result, source), true);
                 } else {
                     RED.util.setMessageProperty(msg, output, format === 'flat' ? flatFeatures(result) : result, true);
