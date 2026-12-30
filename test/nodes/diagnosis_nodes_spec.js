@@ -133,6 +133,22 @@ describe('diagnosis nodes', function () {
             msg.payload.findings[0].fault.should.equal('outer-race');
         });
 
+        it('averages records of 30 to 45 revolutions only when switched on', async function () {
+            const samples = Math.round(FS * 36 / 25);
+            const payload = sig.add(sig.impacts(samples, FS, { faultHz: 3.585 * 25, amp: 0.5 }), sig.noise(samples, 0.1, 21));
+            const ratio = async extra => {
+                await helper.load(diagnoseNode, flow(extra));
+                const p = nextMessage(helper.getNode('out'));
+                helper.getNode('n1').receive({ payload, rpm: 1500 });
+                const msg = await p;
+                await helper.unload();
+                return msg.payload.bearing.BPFO.ratio;
+            };
+            const saved = await ratio({});
+            (await ratio({ averageShort: false })).should.equal(saved);
+            (await ratio({ averageShort: true })).should.not.equal(saved);
+        });
+
         it('omits findings when switched off', async function () {
             await helper.load(diagnoseNode, flow({ findings: false }));
             const out = helper.getNode('out');

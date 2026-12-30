@@ -3,8 +3,8 @@
 require('should');
 const { faultOrders } = require('../../lib/bearing');
 const { analyze, analyzeAxes } = require('../../lib/diagnose');
-const { envelopeSpectrum } = require('../../lib/envelope');
-const { peaks } = require('../../lib/fft');
+const { envelope, envelopeSpectrum } = require('../../lib/envelope');
+const { peaks, spectrum } = require('../../lib/fft');
 const { indicator } = require('../../lib/indicators');
 const sig = require('../signals');
 
@@ -70,7 +70,23 @@ describe('lib/diagnose analyze', function () {
         run(x, { rpm, bearing }).findings.map(f => f.fault).should.eql(['inner-race']);
     });
 
-    it('rarely takes weak cage lines of a record of 30 to 45 revolutions for a defect', function () {
+    it('takes records of 30 to 45 revolutions from one spectrum by default', function () {
+        for (const revolutions of [30, 36, 42, 44.9]) {
+            const samples = Math.round(revolutions / shaftHz * fs);
+            const x = sig.add(sig.impacts(samples, fs, { faultHz: orders.BPFO * shaftHz, amp: 0.5 }), sig.noise(samples, 0.1, 4));
+            const one = spectrum(envelope(x, fs, { band: [2000, 4000] }).envelope, fs, { window: 'hann' });
+            const shown = r => Object.values(r.bearing).map(({ ratio, harmonics }) => ({ ratio, harmonics }));
+            const expected = ['BPFO', 'BPFI', 'BSF', 'FTF'].map(name => {
+                const { ratio, harmonics } = indicator(one, orders[name] * shaftHz);
+                return { ratio, harmonics };
+            });
+            shown(run(x, { rpm })).should.eql(expected);
+            shown(run(x, { rpm, averageShort: false })).should.eql(expected);
+            shown(run(x, { rpm, averageShort: true })).should.not.eql(expected);
+        }
+    });
+
+    it('with averageShort, rarely takes weak cage lines of a record of 30 to 45 revolutions for a defect', function () {
         const rate = 8192;
         const cageFindings = depth => {
             let found = 0;
@@ -81,7 +97,7 @@ describe('lib/diagnose analyze', function () {
                         const angle = 2 * Math.PI * orders.FTF * shaftHz * i / rate;
                         return v * (1 + depth * Math.cos(angle) + 0.7 * depth * Math.cos(2 * angle));
                     });
-                    found += run(x, { rpm, band: [1000, 3000] }, rate).findings.filter(f => f.fault === 'cage').length;
+                    found += run(x, { rpm, band: [1000, 3000], averageShort: true }, rate).findings.filter(f => f.fault === 'cage').length;
                 }
             }
             return found;

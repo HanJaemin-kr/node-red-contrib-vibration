@@ -21,7 +21,8 @@ function scoreRecord(samples, record, opts = {}) {
             nominalRpm: record.nominalRpm,
             bearing: record.bearing,
             band: opts.band || record.band,
-            threshold: opts.threshold
+            threshold: opts.threshold,
+            averageShort: opts.averageShort
         });
         segments++;
         if (result.findings.length) { alarms++; }

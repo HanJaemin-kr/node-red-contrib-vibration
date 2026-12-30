@@ -175,6 +175,7 @@ export namespace diagnose {
         threshold?: number;
         shaftMin?: number;
         peaks?: number;
+        averageShort?: boolean;
     }
     interface Finding {
         fault: string;

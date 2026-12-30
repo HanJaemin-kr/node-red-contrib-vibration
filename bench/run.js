@@ -27,12 +27,13 @@ Dataset:
 Both:
   --band <lo,hi|auto>  envelope band in Hz (default 500,2000), or the most impulsive one per segment
   --threshold <x>      background ratio threshold (default 3)
+  --average-short      average segments of 30 to 45 shaft revolutions too
   --seconds <s>        segment length (default 1)
   --out <file.md>      also write the report to a file
 `;
 
 const OPTIONS = {
-    download: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+    download: { type: 'boolean' }, 'average-short': { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     ...Object.fromEntries(['rate', 'rpm', 'nominal', 'bearing', 'unit', 'column', 'data', 'band', 'threshold', 'seconds', 'out']
         .map(name => [name, { type: 'string' }]))
 };
@@ -73,7 +74,7 @@ async function main(argv) {
         return;
     }
     const input = positionals[0];
-    const opts = { band: o.band === 'auto' ? 'auto' : list(o.band, 'band', 2, 2), threshold: positive(o.threshold, 'threshold'), seconds: positive(o.seconds, 'seconds') || 1 };
+    const opts = { band: o.band === 'auto' ? 'auto' : list(o.band, 'band', 2, 2), threshold: positive(o.threshold, 'threshold'), seconds: positive(o.seconds, 'seconds') || 1, averageShort: o['average-short'] };
 
     let records, title, dir = '.';
     if (path.extname(input) === '.json') {
@@ -106,7 +107,7 @@ async function main(argv) {
     }
 
     const settings = 'band ' + (Array.isArray(opts.band) ? opts.band.join('-') + ' Hz' : opts.band || 'default') + ', threshold ' + (opts.threshold || 'default') +
-        ', ' + opts.seconds + ' s segments';
+        ', ' + opts.seconds + ' s segments' + (opts.averageShort ? ', short records averaged' : '');
     const report = '# ' + title + '\n\nSettings: ' + settings + '. A finding counts for a recording when it appears in more than half of its segments.\n\n' +
         markdown(results) + (notes.size ? '\nWarnings: ' + [...notes].join('; ') + '\n' : '');
     process.stdout.write(report);

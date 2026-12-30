@@ -27,6 +27,7 @@
                 ftf: { value: '', validate: blankOrPositive },
                 bandLow: { value: 500, validate: function (v) { return v !== '' && Number(v) >= 0; } },
                 bandHigh: { value: 2000, validate: function (v) { return Number(v) > Number(this.bandLow); } },
+                averageShort: { value: false },
                 findings: { value: true },
                 onlyOnChange: { value: false },
                 threshold: { value: 3, validate: function (v) { return Number(v) > 1; } },
@@ -129,6 +130,11 @@
     </div>
     <div class="form-row">
         <label>&nbsp;</label>
+        <input type="checkbox" id="node-input-averageShort" style="width:auto; margin:0 6px 0 0;">
+        <label for="node-input-averageShort" style="width:auto;">Average records of 30 to 45 revolutions</label>
+    </div>
+    <div class="form-row">
+        <label>&nbsp;</label>
         <input type="checkbox" id="node-input-findings" style="width:auto; margin:0 6px 0 0;">
         <label for="node-input-findings" style="width:auto;">Report findings</label>
     </div>
@@ -218,6 +224,9 @@
        finding needs at least 1x and 2x; three or more harmonics, or inner-race lines with 1X sidebands,
        give high confidence. Unbalance (1X dominant) and misalignment (strong 2X) use the shaft minimum
        level.</p>
+    <p>In records longer than about 45 shaft revolutions, both come from an average over blocks of 30. With <strong>Average records of
+       30 to 45 revolutions</strong> (off by default), shorter records are averaged too, over two blocks of 20 to 30. Healthy bearings
+       then get fewer false findings, but some weak race faults are missed.</p>
     <p>A single sensor axis cannot tell unbalance from other 1X causes, and the default thresholds are
        starting points: tune them against known-good and known-faulty machines on your site. BSF uses the
        1x ball spin convention; some catalogues list twice that value.</p>

@@ -18,13 +18,13 @@ All notable changes to this project are documented here. The format follows
 - `vibration-diagnose`: a sensor with several axes can send `{ x: [...], y: [...], z: [...] }`. The output is `{ axes, findings }`, with the
   result of each axis and the findings of all, each with its `axis`. The flat format puts the axis before the field, such as
   `x_BPFO_ratio`. `diagnose.analyzeAxes` does the same in code.
+- `vibration-diagnose`: the option **Average records of 30 to 45 revolutions** (`averageShort` in `diagnose.analyze`, off by default) takes
+  the envelope spectrum of such a record from two overlapping blocks of 20 to 30 revolutions. On the UPM recordings with 5 s segments,
+  0 of 3 healthy recordings then get a `cage` finding instead of 2. On CWRU it misses weak faults: with 1.45 s segments, 5 of 12
+  fan-end inner-race faults are found instead of 9. `ratio` is lower with it, so set a baseline or limit for `ratio` again.
 
 ### Fixed
 
-- `vibration-diagnose`: records of 30 to 45 shaft revolutions raise fewer false bearing findings. Their envelope spectrum is now
-  the average of two overlapping blocks of 20 to 30 revolutions, not one spectrum. On the UPM recordings with 5 s segments, 0 of 3
-  healthy recordings get a `cage` finding instead of 2, and as many faults are found as before. `ratio` of such records is lower
-  now, as for longer ones: if you compare it with a baseline or limit, set those again.
 - `vibration-diagnose`: a shaft speed estimated from a record under about 45 revolutions now adds a warning. Such a record is
   too short to average, so the estimate can be an unrelated line near the nominal speed. The estimate itself is unchanged.
 - `vibration-diagnose`: in records longer than about 45 shaft revolutions, a faint unrelated line near the nominal speed is

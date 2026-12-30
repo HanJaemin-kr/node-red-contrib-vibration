@@ -54,7 +54,8 @@ module.exports = function (RED) {
             band: [num(config.bandLow, DEFAULT_BAND[0]), num(config.bandHigh, DEFAULT_BAND[1])],
             findings: config.findings !== false,
             threshold: num(config.threshold, 3),
-            shaftMin: num(config.shaftMin, 2.8)
+            shaftMin: num(config.shaftMin, 2.8),
+            averageShort: config.averageShort === true
         };
 
         let configError = null;
