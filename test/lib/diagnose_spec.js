@@ -70,19 +70,23 @@ describe('lib/diagnose analyze', function () {
         run(x, { rpm, bearing }).findings.map(f => f.fault).should.eql(['inner-race']);
     });
 
-    it('takes records of 30 to 45 revolutions from one spectrum by default', function () {
-        for (const revolutions of [30, 36, 42, 44.9]) {
-            const samples = Math.round(revolutions / shaftHz * fs);
+    it('takes records of 30 to 45 revolutions from one spectrum by default, and from two blocks with averageShort', function () {
+        for (const samples of [30, 36, 42, 44.9].flatMap(r => [0, 1, 2].map(more => 3 * Math.ceil(r / shaftHz * fs / 3) + more))) {
             const x = sig.add(sig.impacts(samples, fs, { faultHz: orders.BPFO * shaftHz, amp: 0.5 }), sig.noise(samples, 0.1, 4));
-            const one = spectrum(envelope(x, fs, { band: [2000, 4000] }).envelope, fs, { window: 'hann' });
+            const env = envelope(x, fs, { band: [2000, 4000] }).envelope;
+            const one = spectrum(env, fs, { window: 'hann' });
+            const third = Math.floor(samples / 3);
+            const first = spectrum(env.slice(0, 2 * third), fs, { window: 'hann' });
+            const second = spectrum(env.slice(third, 3 * third), fs, { window: 'hann' });
+            const two = { ...first, amplitudes: first.amplitudes.map((a, i) => Math.sqrt((a ** 2 + second.amplitudes[i] ** 2) / 2)) };
             const shown = r => Object.values(r.bearing).map(({ ratio, harmonics }) => ({ ratio, harmonics }));
-            const expected = ['BPFO', 'BPFI', 'BSF', 'FTF'].map(name => {
-                const { ratio, harmonics } = indicator(one, orders[name] * shaftHz);
+            const expected = spec => ['BPFO', 'BPFI', 'BSF', 'FTF'].map(name => {
+                const { ratio, harmonics } = indicator(spec, orders[name] * shaftHz);
                 return { ratio, harmonics };
             });
-            shown(run(x, { rpm })).should.eql(expected);
-            shown(run(x, { rpm, averageShort: false })).should.eql(expected);
-            shown(run(x, { rpm, averageShort: true })).should.not.eql(expected);
+            shown(run(x, { rpm })).should.eql(expected(one));
+            shown(run(x, { rpm, averageShort: false })).should.eql(expected(one));
+            shown(run(x, { rpm, averageShort: true })).should.eql(expected(two));
         }
     });
 

@@ -343,6 +343,22 @@ describe('bench', function () {
             r.stdout.should.match(/\| pump\.csv \| unknown \| 2 \| outer-race 2/);
         });
 
+        it('averages segments of 30 to 45 revolutions only with --average-short', function () {
+            const f = path.join(tmp, 'healthy.csv');
+            // Weak cage lines (10 and 20 Hz) that one spectrum of 36 revolutions takes for a defect.
+            fs.writeFileSync(f, noise(5898, 1).map((v, i) => {
+                const angle = 2 * Math.PI * 10 * i / 4096;
+                return v * (1 + 0.1 * Math.cos(angle) + 0.07 * Math.cos(2 * angle));
+            }).join('\n'));
+            const args = [f, '--rate', '4096', '--rpm', '1500', '--bearing', '9,7.94,39.04', '--band', '500,1500', '--seconds', '1.44'];
+            const off = run(...args).stdout;
+            off.should.match(/\| healthy\.csv \| unknown \| 1 \| cage 1/);
+            off.should.not.match(/averaged/);
+            const on = run(...args, '--average-short').stdout;
+            on.should.match(/short records averaged/);
+            on.should.match(/\| healthy\.csv \| unknown \| 1 \| (?!cage)/);
+        });
+
         it('checks the checksum of a recording that is already there', function () {
             const dir = fs.mkdtempSync(path.join(tmp, 'offline-'));
             const manifest = path.join(dir, 'dataset.json');
