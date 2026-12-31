@@ -65,6 +65,38 @@ describe('vibration-trend', function () {
         msgs[2].payload.slopePerHour.should.be.approximately(2, 1e-9);
     });
 
+    it('counts only topics with an accepted sample and keeps their history after a rejection', async function () {
+        await helper.load(trendNode, flow({}));
+        const n1 = helper.getNode('n1');
+        const out = helper.getNode('out');
+        async function sample(topic, payload, timestamp) {
+            const pending = nextMessages(out, 1);
+            n1.receive({ topic, payload, timestamp });
+            const [msg] = await pending;
+            return msg;
+        }
+
+        async function rejectSample(topic, timestamp) {
+            const pending = nextError(n1);
+            n1.receive({ topic, payload: 'N/A', timestamp });
+            const { err } = await pending;
+            String(err).should.match(/finite number/);
+        }
+
+        const first = await sample('pump-1', 1, 0);
+        first.payload.count.should.equal(1);
+        for (let i = 0; i < 999; i++) {
+            await rejectSample('invalid-' + i, 0);
+        }
+        const second = await sample('pump-2', 1, 0);
+        second.payload.count.should.equal(1);
+
+        await rejectSample('pump-1', HOUR);
+        const resumed = await sample('pump-1', 3, HOUR);
+        resumed.payload.count.should.equal(2);
+        resumed.payload.slopePerHour.should.be.approximately(2, 1e-9);
+    });
+
     it('reads and writes configurable properties and accepts numeric strings', async function () {
         await helper.load(trendNode, flow({ property: 'data.velocityRms', output: 'trend' }));
         const p = nextMessages(helper.getNode('out'), 1);

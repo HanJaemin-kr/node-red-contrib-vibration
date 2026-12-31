@@ -82,9 +82,9 @@ module.exports = function (RED) {
                 if (!trend) {
                     if (trends.size >= MAX_TOPICS) { throw new RangeError('more than ' + MAX_TOPICS + ' topics; send msg.reset to drop one'); }
                     trend = new Trend(opts);
-                    trends.set(key, trend);
                 }
                 const result = trend.push(value, time);
+                trends.set(key, trend);
                 if (persist) {
                     saved[key] = trend.toJSON();
                     save();
