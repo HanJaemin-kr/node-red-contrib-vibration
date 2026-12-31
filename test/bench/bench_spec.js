@@ -137,6 +137,18 @@ describe('bench', function () {
             fromText(csv, 3).should.eql([9, 8]);
         });
 
+        it('keeps numbered selection available for duplicate numeric CSV headers', function () {
+            const csv = 'time,2,2\n0,1,9\n1,2,8\n';
+            fromText(csv, '2').should.eql([1, 2]);
+            fromText(csv, 2).should.eql([1, 2]);
+            fromText(csv, '3').should.eql([9, 8]);
+            fromText(csv, 3).should.eql([9, 8]);
+            const unique = 'time,x,2\n0,1,9\n1,2,8\n';
+            fromText(unique, '2').should.eql([9, 8]);
+            fromText(unique, 2).should.eql([9, 8]);
+            (() => fromText('time,9,9\n0,1,9\n', '9')).should.throw(/more than one column fits "9"/);
+        });
+
         it('explains unclear columns and bad cells', function () {
             (() => fromText('t,x\n0,1\n')).should.throw(/more than one.*t, x/);
             (() => fromText('t,x\n0,1\n1,\n', 'x')).should.throw(/line 3/);
@@ -369,6 +381,21 @@ describe('bench', function () {
             faulty.status.should.equal(0);
             faulty.stderr.should.equal('');
             faulty.stdout.should.match(/\| two-sensors\.csv \| unknown \| 2 \| outer-race 2/);
+            const quiet = run(...args, '--column', '3');
+            quiet.status.should.equal(0);
+            quiet.stderr.should.equal('');
+            quiet.stdout.should.not.match(/outer-race/);
+        });
+
+        it('selects numbered CSV sensors even when their numeric header repeats', function () {
+            const f = path.join(tmp, 'numeric-sensors.csv');
+            const fault = outerRace(2);
+            fs.writeFileSync(f, 'time,2,2\n' + fault.map((value, i) => [i / FS, value, 0].join(',')).join('\n'));
+            const args = [f, '--rate', String(FS), '--rpm', '1500', '--bearing', '9,7.94,39.04'];
+            const faulty = run(...args, '--column', '2');
+            faulty.status.should.equal(0);
+            faulty.stderr.should.equal('');
+            faulty.stdout.should.match(/\| numeric-sensors\.csv \| unknown \| 2 \| outer-race 2/);
             const quiet = run(...args, '--column', '3');
             quiet.status.should.equal(0);
             quiet.stderr.should.equal('');
