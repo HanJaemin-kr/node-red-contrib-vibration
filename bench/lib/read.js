@@ -55,6 +55,9 @@ function fromText(text, column) {
     let index = 0;
     if (names.includes(String(column))) {
         index = names.indexOf(String(column));
+        if (index !== names.lastIndexOf(String(column))) {
+            throw new RangeError('more than one column fits "' + column + '"; choose a column number (starting at 1)');
+        }
     } else if (/^[1-9]\d*$/.test(String(column)) && Number(column) <= width) {
         index = Number(column) - 1;
     } else if (column != null || width > 1) {
