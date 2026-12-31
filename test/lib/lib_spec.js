@@ -55,6 +55,74 @@ describe('lib/fft', function () {
         fft.peaks(spec, 1)[0].amplitude.should.be.approximately(3, 0.01);
     });
 
+    it('reports the true amplitude of an off-bin tone at any record length', function () {
+        const fs = 5120;
+        // 27.5 Hz sits halfway between true bins at n=1024 (5 Hz spacing).
+        for (const n of [1024, 1025]) {
+            const spec = fft.spectrum(sine({ amp: 1, freq: 27.5, fs, n }), fs);
+            const top = fft.peaks(spec, 1)[0];
+            top.frequency.should.be.approximately(27.5, 0.1);
+            top.amplitude.should.be.approximately(1, 0.05);
+        }
+        // Padding is unchanged, so resolution stays sampleRate / nfft.
+        fft.spectrum(sine({ amp: 1, freq: 27.5, fs, n: 1024 }), fs).resolution.should.equal(fs / 1024);
+        fft.spectrum(sine({ amp: 1, freq: 27.5, fs, n: 1025 }), fs).resolution.should.equal(fs / 2048);
+    });
+
+    it('ranks peaks by refined amplitude regardless of count', function () {
+        const fs = 1024, n = 1024;
+        const a = sine({ amp: 1, freq: 100.5, fs, n });
+        const b = sine({ amp: 0.9, freq: 200, fs, n });
+        const spec = fft.spectrum(a.map((v, i) => v + b[i]), fs);
+        // The 100.5 Hz bin amplitude is scalloped below 0.9, its refined
+        // amplitude is not, so it must lead at every count.
+        fft.peaks(spec, 1)[0].frequency.should.be.approximately(100.5, 0.1);
+        const two = fft.peaks(spec, 2);
+        two[0].frequency.should.be.approximately(100.5, 0.1);
+        two[1].frequency.should.be.approximately(200, 0.1);
+    });
+
+    it('applies minFrequency to the refined frequency and keeps peaks above it', function () {
+        const fs = 1024, n = 1024;
+        const a = sine({ amp: 1, freq: 100.5, fs, n });
+        const b = sine({ amp: 0.9, freq: 200, fs, n });
+        const spec = fft.spectrum(a.map((v, i) => v + b[i]), fs);
+        const found = fft.peaks(spec, 5, { minFrequency: 101 });
+        found.some(p => Math.abs(p.frequency - 200) < 0.1).should.be.true();
+        found.some(p => Math.abs(p.frequency - 100.5) < 0.1).should.be.false();
+    });
+
+    it('keeps resolved rectangular-window tones at their bins', function () {
+        const fs = 1024, n = 1024;
+        const x = sine({ amp: 0.1, freq: 99, fs, n })
+            .map((v, i) => v + sine({ amp: 1, freq: 100, fs, n })[i] + sine({ amp: 0.9, freq: 101, fs, n })[i]);
+        const spec = fft.spectrum(x, fs, { window: 'rectangular' });
+        const top = fft.peaks(spec, 1)[0];
+        top.frequency.should.be.approximately(100, 1e-6);
+        top.amplitude.should.be.approximately(1, 1e-6);
+    });
+
+    it('keeps the lower frequency first when peak amplitudes tie at the cutoff', function () {
+        // Use exact bin amplitudes so FFT rounding cannot break the tie at 4 and 6 Hz.
+        const spec = {
+            frequencies: Array.from({ length: 17 }, (_, i) => i),
+            amplitudes: [0, 0, 4, 0, 3, 0, 3, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0],
+            resolution: 1, nfft: 32, window: 'rectangular'
+        };
+        const expected = [8, 2, 4, 6];
+        for (const count of [1, 2, 3, 4]) {
+            fft.peaks(spec, count).map(p => p.frequency).should.eql(expected.slice(0, count));
+        }
+    });
+
+    it('does not refine a peak next to Nyquist', function () {
+        const fs = 1024, n = 1024;
+        const spec = fft.spectrum(sine({ amp: 1, freq: 511.5, fs, n }), fs);
+        const top = fft.peaks(spec, 1)[0];
+        top.frequency.should.equal(511);
+        top.amplitude.should.be.approximately(spec.amplitudes[511], 1e-9);
+    });
+
     it('zero-pads non power-of-two input', function () {
         const spec = fft.spectrum(sine({ freq: 50, fs: 1000, n: 1000 }), 1000);
         spec.nfft.should.equal(1024);

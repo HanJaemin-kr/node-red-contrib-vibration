@@ -10,6 +10,7 @@ export interface Spectrum {
     amplitudes: number[];
     resolution: number;
     nfft: number;
+    window?: string;
 }
 
 export interface Peak {
