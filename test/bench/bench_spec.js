@@ -8,7 +8,7 @@ const zlib = require('node:zlib');
 const { createHash } = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { readMat } = require('../../bench/lib/mat');
-const { fromMat, fromText } = require('../../bench/lib/read');
+const { fromMat, fromText, readSignal } = require('../../bench/lib/read');
 const { loadManifest, download, locate, verify } = require('../../bench/lib/manifest');
 const { scoreRecord, reported, summarize } = require('../../bench/lib/score');
 const { noise, add, impacts } = require('../signals');
@@ -124,6 +124,43 @@ describe('bench', function () {
             fromText('unit: g\ntime,"x"\n0,1.5\n1,2e-1\n', 'x').should.eql([1.5, 0.2]);
             fromText('time;x\r\n0;7\r\n', '2').should.eql([7]);
             fromText('0 1\n1 2\n', 2).should.eql([1, 2]);
+        });
+
+        it('rejects a duplicate CSV column name and accepts a one-based column number', function () {
+            const csv = 'time,x,x\n0,1,9\n1,2,8\n';
+            (() => fromText(csv, 'x')).should.throw(/more than one column fits "x".*column number.*1/);
+            (() => fromText(csv, '*')).should.throw(/more than one column fits/);
+            fromText(csv, 'time').should.eql([0, 1]);
+            fromText(csv, '2').should.eql([1, 2]);
+            fromText(csv, '3').should.eql([9, 8]);
+            fromText(csv, 2).should.eql([1, 2]);
+            fromText(csv, 3).should.eql([9, 8]);
+        });
+
+        it('keeps numbered selection available for duplicate numeric CSV headers', function () {
+            const csv = 'time,2,2\n0,1,9\n1,2,8\n';
+            fromText(csv, '2').should.eql([1, 2]);
+            fromText(csv, 2).should.eql([1, 2]);
+            fromText(csv, '3').should.eql([9, 8]);
+            fromText(csv, 3).should.eql([9, 8]);
+            const unique = 'time,x,2\n0,1,9\n1,2,8\n';
+            fromText(unique, '2').should.eql([9, 8]);
+            fromText(unique, 2).should.eql([9, 8]);
+            (() => fromText('time,9,9\n0,1,9\n', '9')).should.throw(/more than one column fits "9"/);
+        });
+
+        it('selects a physical column even when a different column has its numeric name', function () {
+            const csv = 'time,x,x,2\n0,1,9,77\n1,2,8,66\n';
+            fromText(csv, '2').should.eql([77, 66]);
+            fromText(csv, undefined, 2).should.eql([1, 2]);
+            fromText(csv, undefined, '3').should.eql([9, 8]);
+            for (const invalid of [0, -1, '1.5', '5', 'x', [2], true]) {
+                (() => fromText(csv, undefined, invalid)).should.throw(/column index.*1.*4/);
+            }
+            (() => fromText(csv, 'x', 2)).should.throw(/one of.*column.*columnIndex/);
+            const f = path.join(tmp, 'one.mat');
+            fs.writeFileSync(f, two);
+            (() => readSignal(f, undefined, 2)).should.throw(/column index.*text files/);
         });
 
         it('explains unclear columns and bad cells', function () {
@@ -344,6 +381,66 @@ describe('bench', function () {
             const r = run(f, '--rate', String(FS), '--rpm', '1500', '--bearing', '9,7.94,39.04');
             r.stderr.should.equal('');
             r.stdout.should.match(/\| pump\.csv \| unknown \| 2 \| outer-race 2/);
+        });
+
+        it('requires a column number when two CSV sensors have the same name', function () {
+            const f = path.join(tmp, 'two-sensors.csv');
+            const fault = outerRace(2);
+            fs.writeFileSync(f, 'time,x,x\n' + fault.map((value, i) => [i / FS, value, 0].join(',')).join('\n'));
+            const args = [f, '--rate', String(FS), '--rpm', '1500', '--bearing', '9,7.94,39.04'];
+            const ambiguous = run(...args, '--column', 'x');
+            ambiguous.status.should.equal(1);
+            ambiguous.stderr.should.match(/more than one column fits "x".*column number.*1/);
+            const faulty = run(...args, '--column', '2');
+            faulty.status.should.equal(0);
+            faulty.stderr.should.equal('');
+            faulty.stdout.should.match(/\| two-sensors\.csv \| unknown \| 2 \| outer-race 2/);
+            const quiet = run(...args, '--column', '3');
+            quiet.status.should.equal(0);
+            quiet.stderr.should.equal('');
+            quiet.stdout.should.not.match(/outer-race/);
+        });
+
+        it('selects numbered CSV sensors even when their numeric header repeats', function () {
+            const f = path.join(tmp, 'numeric-sensors.csv');
+            const fault = outerRace(2);
+            fs.writeFileSync(f, 'time,2,2\n' + fault.map((value, i) => [i / FS, value, 0].join(',')).join('\n'));
+            const args = [f, '--rate', String(FS), '--rpm', '1500', '--bearing', '9,7.94,39.04'];
+            const faulty = run(...args, '--column', '2');
+            faulty.status.should.equal(0);
+            faulty.stderr.should.equal('');
+            faulty.stdout.should.match(/\| numeric-sensors\.csv \| unknown \| 2 \| outer-race 2/);
+            const quiet = run(...args, '--column', '3');
+            quiet.status.should.equal(0);
+            quiet.stderr.should.equal('');
+            quiet.stdout.should.not.match(/outer-race/);
+        });
+
+        it('offers an unambiguous column-index flag when a numeric header shadows the position', function () {
+            const f = path.join(tmp, 'shadowed-sensors.csv');
+            const fault = outerRace(2);
+            fs.writeFileSync(f, 'time,x,x,2\n' + fault.map((value, i) => [i / FS, value, 0, 0].join(',')).join('\n'));
+            const args = [f, '--rate', String(FS), '--rpm', '1500', '--bearing', '9,7.94,39.04'];
+            const ambiguous = run(...args, '--column', 'x');
+            ambiguous.status.should.equal(1);
+            const explicit = run(...args, '--column-index', '2');
+            explicit.status.should.equal(0);
+            explicit.stdout.should.match(/\| shadowed-sensors\.csv \| unknown \| 2 \| outer-race 2/);
+            explicit.stderr.should.equal('');
+            ambiguous.stderr.should.match(/--column-index/);
+            const named = run(...args, '--column', '2');
+            named.status.should.equal(0);
+            named.stdout.should.not.match(/outer-race/);
+            run(...args, '--column-index', '5').status.should.equal(1);
+            run(...args, '--column-index', '2', '--column', '2').status.should.equal(1);
+            const manifest = path.join(tmp, 'shadowed.json');
+            fs.writeFileSync(manifest, JSON.stringify({ records: [{
+                file: path.basename(f), sampleRate: FS, rpm: 1500, bearing: BEARING, columnIndex: 2
+            }] }));
+            const dataset = run(manifest);
+            dataset.status.should.equal(0);
+            dataset.stdout.should.match(/\| shadowed-sensors\.csv \| unknown \| 2 \| outer-race 2/);
+            run(manifest, '--column-index', '2').status.should.equal(1);
         });
 
         it('averages segments of 30 to 45 revolutions only with --average-short', function () {

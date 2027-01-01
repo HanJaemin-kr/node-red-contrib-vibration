@@ -43,7 +43,7 @@ function splitter(line) {
 const isNumber = s => s !== '' && Number.isFinite(Number(s));
 
 /** Text with one sample per line. Lines before the first all-numeric one are headers; the last of them names the columns. */
-function fromText(text, column) {
+function fromText(text, column, columnIndex) {
     const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
     const used = lines.findIndex(l => l.trim() !== '' && splitter(l)(l).every(isNumber));
     if (used < 0) { throw new RangeError('no numeric rows found'); }
@@ -53,10 +53,20 @@ function fromText(text, column) {
     const names = header.length === width ? header : Array.from({ length: width }, (_, i) => String(i + 1));
 
     let index = 0;
-    if (names.includes(String(column))) {
-        index = names.indexOf(String(column));
+    const named = names.indexOf(String(column));
+    if (columnIndex != null) {
+        if (column != null) { throw new RangeError('choose one of column or columnIndex'); }
+        if ((typeof columnIndex !== 'number' && typeof columnIndex !== 'string') ||
+            !/^[1-9]\d*$/.test(String(columnIndex)) || Number(columnIndex) > width) {
+            throw new RangeError('column index must be an integer from 1 to ' + width);
+        }
+        index = Number(columnIndex) - 1;
+    } else if (named >= 0 && named === names.lastIndexOf(String(column))) {
+        index = named;
     } else if (/^[1-9]\d*$/.test(String(column)) && Number(column) <= width) {
         index = Number(column) - 1;
+    } else if (named >= 0) {
+        throw new RangeError('more than one column fits "' + column + '"; choose a column number (starting at 1) with --column-index (columnIndex in a manifest)');
     } else if (column != null || width > 1) {
         index = names.indexOf(pick(names, column, 'column'));
     }
@@ -75,10 +85,15 @@ function fromText(text, column) {
  * Read one waveform from a .mat file or a text file (.csv, .txt, any other extension).
  * @param {string} file
  * @param {string|number} [column] CSV column name or number (from 1), or .mat variable; may contain one "*"
+ * @param {string|number} [columnIndex] Explicit one-based text-file column index, instead of column
  */
-function readSignal(file, column) {
+function readSignal(file, column, columnIndex) {
     const buf = fs.readFileSync(file);
-    return path.extname(file).toLowerCase() === '.mat' ? fromMat(buf, column) : fromText(buf.toString('utf8'), column);
+    if (path.extname(file).toLowerCase() === '.mat') {
+        if (columnIndex != null) { throw new RangeError('column index is only supported for text files'); }
+        return fromMat(buf, column);
+    }
+    return fromText(buf.toString('utf8'), column, columnIndex);
 }
 
 module.exports = { readSignal, fromMat, fromText };
