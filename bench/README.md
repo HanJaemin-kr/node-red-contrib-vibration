@@ -13,7 +13,9 @@ node bench/run.js pump.csv --rate 12800 --rpm 1480 --bearing 9,7.94,39.04
 - `--bearing` is the number of balls, ball diameter, pitch diameter and, optionally, contact angle.
 - `--unit` is the unit of the samples: `g` (default), `m/s2`, `mm/s`, `in/s`, `um` or `mil`.
 - Text files hold one sample per line, separated by commas, semicolons, tabs or spaces, with or without a header.
-  With several columns, choose one by name or number: `--column x`.
+  With several columns, choose one by name or number: `--column x`. A unique header name takes
+  precedence over a number. To select a physical column even when a different header is numeric,
+  use `--column-index 2` (one-based, instead of `--column`).
 - MATLAB `.mat` files work too (v5 to v7, not v7.3): `--column` is the variable name (`bearing.gs` for a
   struct field), and may contain one `*`.
 
@@ -62,6 +64,7 @@ node bench/run.js my-data/dataset.json
 
 - `fault` is what was really found: `none`, `outer-race`, `inner-race`, `ball`, `cage`, `unbalance` or `misalignment`.
   Leave it out when unknown: the findings are listed but not scored.
+- For an explicit one-based text column position in a dataset, set `columnIndex` instead of `column`.
 - `column` and `band` (`[low, high]` or `"auto"`) can also be set per record or in `defaults`.
 - `file` may point outside the folder of the JSON file, unless the record has a `url`.
 - `url` (https) makes a record downloadable with `--download`.

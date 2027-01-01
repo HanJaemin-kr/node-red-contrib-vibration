@@ -18,7 +18,8 @@ One recording:
   --rpm <rpm>          measured speed, or --nominal <rpm> to estimate it near the nameplate speed
   --bearing <b,d,D[,angle]>  balls, ball diameter, pitch diameter (same unit), contact angle in degrees
   --unit <unit>        g (default), m/s2, mm/s, in/s, um, mil
-  --column <name|n>    CSV column or .mat variable, when there is more than one
+  --column <name|n>    CSV column (name first, then number) or .mat variable
+  --column-index <n>   explicit one-based text column number, instead of --column
 
 Dataset:
   --download           fetch missing files listed with a url
@@ -34,7 +35,7 @@ Both:
 
 const OPTIONS = {
     download: { type: 'boolean' }, 'average-short': { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
-    ...Object.fromEntries(['rate', 'rpm', 'nominal', 'bearing', 'unit', 'column', 'data', 'band', 'threshold', 'seconds', 'out']
+    ...Object.fromEntries(['rate', 'rpm', 'nominal', 'bearing', 'unit', 'column', 'column-index', 'data', 'band', 'threshold', 'seconds', 'out']
         .map(name => [name, { type: 'string' }]))
 };
 
@@ -62,6 +63,7 @@ function singleRecord(file, o) {
         nominalRpm: positive(o.nominal, 'nominal'),
         unit: o.unit,
         column: o.column,
+        columnIndex: o['column-index'],
         bearing: b && { balls: b[0], ballDiameter: b[1], pitchDiameter: b[2], contactAngle: b[3] }
     }, file);
 }
@@ -78,6 +80,7 @@ async function main(argv) {
 
     let records, title, dir = '.';
     if (path.extname(input) === '.json') {
+        if (o['column-index'] !== undefined) { throw new RangeError('set columnIndex in the dataset instead of --column-index'); }
         const m = loadManifest(input);
         const remote = m.records.some(r => r.url);
         dir = o.data || (remote ? path.join(__dirname, 'data', path.basename(input, '.json')) : path.dirname(input));
@@ -98,7 +101,7 @@ async function main(argv) {
         }
         try {
             if (record.sha256) { verify(record, fs.readFileSync(file)); }
-            const score = scoreRecord(readSignal(file, record.column), record, opts);
+            const score = scoreRecord(readSignal(file, record.column, record.columnIndex), record, opts);
             results.push({ record, score });
             score.warnings.forEach(w => notes.add(w));
         } catch (err) {
