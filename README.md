@@ -225,6 +225,7 @@ Import **Menu → Import → Examples → node-red-contrib-vibration**:
 - **mongodb** runs features, fft and diagnose with document output and gives one document each for `insertOne` of a MongoDB node.
 - **bearing-diagnosis** simulates a pump with a 6205 bearing, alternating healthy and outer-race
   defect messages, and runs it through diagnose and envelope.
+- **three-axis-diagnosis** simulates three accelerometer axes and sends them to one diagnose node. Click the Inject node and look for all three axes in Debug; only x has an outer-race finding.
 - **trend** sends two topics with slowly rising values through the trend node to a debug node, showing value, ewma, slopePerHour and count per topic.
 - **fft-bands-and-baseline** simulates a pump whose level rises, dips a little, and comes back down. The fft node reports RMS in 1X, 2X and high bands, and the zone node uses a baseline with hysteresis. Watch the zone stay in C during the dip.
 

@@ -1,0 +1,100 @@
+[
+    {
+        "id": "c3e2ba0000000000",
+        "type": "tab",
+        "label": "Three-axis diagnosis",
+        "disabled": false,
+        "info": "Three simulated accelerometer axes on a 1500 rpm pump. Only x carries an outer-race defect."
+    },
+    {
+        "id": "c3e2ba0000000001",
+        "type": "inject",
+        "z": "c3e2ba0000000000",
+        "name": "simulate once",
+        "props": [],
+        "repeat": "",
+        "once": false,
+        "onceDelay": "1",
+        "wires": [
+            [
+                "c3e2ba0000000002"
+            ]
+        ],
+        "x": 130,
+        "y": 120
+    },
+    {
+        "id": "c3e2ba0000000002",
+        "type": "function",
+        "z": "c3e2ba0000000000",
+        "name": "simulate x, y, z (g)",
+        "func": "// Simulated 1500 rpm pump, three accelerometer axes in g.\nconst fs = 16384, n = 16384, shaft = 25;\nconst bpfo = (9 / 2) * (1 - 7.94 / 39.04) * shaft;\nlet seed = 21;\nfunction noise() {\n    // Fixed, repeatable pseudo-random noise.\n    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;\n    return 0.04 * (seed / 4294967296 - 0.5);\n}\nconst axes = {};\nfor (const axis of ['x', 'y', 'z']) {\n    axes[axis] = Array.from({ length: n }, (_, i) =>\n        (Math.SQRT2 / 1000) * (2 * Math.PI * shaft) / 9.80665 *\n        Math.sin(2 * Math.PI * shaft * i / fs) + noise()\n    );\n}\n// Only the x axis has ball-pass impacts ringing at 3 kHz.\nfor (let s = 0; s < n; s += fs / bpfo) {\n    const s0 = Math.round(s);\n    for (let j = 0; j < 100 && s0 + j < n; j++) {\n        axes.x[s0 + j] += 0.5 * Math.exp(-800 * j / fs) * Math.sin(2 * Math.PI * 3000 * j / fs);\n    }\n}\nmsg.topic = 'pump-01 (x-axis outer-race defect)';\nmsg.sampleRate = fs;\nmsg.rpm = 1500;\nmsg.payload = axes;\nreturn msg;",
+        "outputs": 1,
+        "wires": [
+            [
+                "c3e2ba0000000003"
+            ]
+        ],
+        "x": 350,
+        "y": 120
+    },
+    {
+        "id": "c3e2ba0000000003",
+        "type": "vibration-diagnose",
+        "z": "c3e2ba0000000000",
+        "name": "diagnose three axes",
+        "property": "payload",
+        "output": "payload",
+        "sampleRate": "",
+        "accelUnit": "g",
+        "nominalRpm": "1500",
+        "tolerance": "10",
+        "bearingMode": "geometry",
+        "balls": "9",
+        "ballDiameter": "7.94",
+        "pitchDiameter": "39.04",
+        "contactAngle": "0",
+        "bpfo": "",
+        "bpfi": "",
+        "bsf": "",
+        "ftf": "",
+        "bandLow": "2000",
+        "bandHigh": "4000",
+        "findings": true,
+        "threshold": "3",
+        "shaftMin": "2.8",
+        "decimals": "3",
+        "wires": [
+            [
+                "c3e2ba0000000004"
+            ]
+        ],
+        "x": 580,
+        "y": 120,
+        "format": "object"
+    },
+    {
+        "id": "c3e2ba0000000004",
+        "type": "debug",
+        "z": "c3e2ba0000000000",
+        "name": "three-axis diagnosis",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "wires": [],
+        "x": 820,
+        "y": 120
+    },
+    {
+        "id": "c3e2ba0000000005",
+        "type": "comment",
+        "z": "c3e2ba0000000000",
+        "name": "Look for x: outer-race in Debug",
+        "info": "Click simulate once. Expand payload.axes for x, y and z and payload.findings for the combined result. Only x should have an outer-race finding; y and z have no findings. The signal is synthetic and repeatable, not measured machine data.",
+        "x": 340,
+        "y": 60,
+        "wires": []
+    }
+]
